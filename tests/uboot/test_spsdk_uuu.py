@@ -118,6 +118,24 @@ def test_get_spl_script(family: str, image_path: str) -> None:
     ]
 
 
+def test_replace_arguments_with_space_in_path() -> None:
+    """Keep arguments with spaces as a single UUU token by quoting them."""
+    arguments_dict: dict[str, dict[str, Any]] = {
+        "_flash.bin": {"description": "bootloader", "optional_key": None},
+        "_image": {
+            "description": "image burn to emmc, default is the same as bootloader",
+            "optional_key": "_flash.bin",
+        },
+    }
+    arguments = [r"C:\workspace with space\bootable_images\flash.bin"]
+    input_string = "SDPS[-t 10000]: boot -f _flash.bin; FB: flash bootloader _image"
+    result = SPSDKUUU.replace_arguments(input_string, arguments_dict, arguments)
+    expected_path = '"C:/workspace with space/bootable_images/flash.bin"'
+    assert (
+        result == f"SDPS[-t 10000]: boot -f {expected_path}; FB: flash bootloader {expected_path}"
+    )
+
+
 def test_progress_bar_flag_is_propagated_to_state() -> None:
     """Verify that the progress_bar argument really disables the progress bar.
 
@@ -255,6 +273,7 @@ def test_write_with_boot_device_uses_selected_script(cli_runner: CliRunner, tmp_
         ("mimx8ulp", True),
         ("mimx9131", True),
         ("mimx9352", True),
+        ("mimx95294", True),
         ("mimx8qxp", False),
         ("mimx9596", False),
         ("mimx943", False),

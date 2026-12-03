@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Breaking changes between major versions are described in the
 [migration guide](https://spsdk.readthedocs.io/en/latest/migration_guide.html).
 
+## 3.14.1 - Unreleased
+
+### Fixed
+
+- [nxpuuu](https://spsdk.readthedocs.io/en/latest/apps/nxpuuu.html):
+  - `write` without `-b` on mimx95294 now uses the ROM-stage SPL script, so the transfer no longer fails with `Timeout: Wait for next USB Device` after a successful SDPS download
+  - script arguments containing spaces are quoted during placeholder substitution, so `write` works when image paths include spaces (for example upgraded SEC 26.12 i.MX95x workspaces under paths like `...\abc abc\workspace`)
+
 ## [3.14.0] - 2026-11-27
 
 ### Added
