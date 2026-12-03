@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Breaking changes between major versions are described in the
 [migration guide](https://spsdk.readthedocs.io/en/latest/migration_guide.html).
 
-## 3.14.1 - Unreleased
+## [3.14.1] - 2026-12-03
 
 ### Fixed
 
@@ -1758,6 +1758,7 @@ Next version of spsdk (2.0) will introduce breaking changes:
 - [sdphost](https://spsdk.readthedocs.io/en/latest/apps/sdphost.html): CLI utility for communication with ROM on a target
 - [pfr](https://spsdk.readthedocs.io/en/latest/apps/pfr.html): CLI utility for generating and parsing Protected Flash Regions - CMPA and CFPA regions
 
+[3.14.1]: https://github.com/nxp-mcuxpresso/spsdk/releases/tag/v3.14.1
 [3.14.0]: https://github.com/nxp-mcuxpresso/spsdk/releases/tag/v3.14.0
 [3.13.0]: https://github.com/nxp-mcuxpresso/spsdk/releases/tag/v3.13.0
 [3.12.0]: https://github.com/nxp-mcuxpresso/spsdk/releases/tag/v3.12.0
