@@ -324,8 +324,18 @@ class SPSDKUUU:
         :param arguments: List of replacement values corresponding to arguments_dict keys.
         :return: Input string with argument placeholders replaced by actual values.
         """
+
+        def normalize_argument(argument: str) -> str:
+            """Normalize a single UUU script argument."""
+            argument = argument.replace("\\", "/")
+            if any(char.isspace() for char in argument):
+                if argument.startswith('"') and argument.endswith('"'):
+                    return argument
+                return f'"{argument}"'
+            return argument
+
         # Normalize arguments by replacing backslashes with forward slashes
-        normalized_arguments = [arg.replace("\\", "/") for arg in arguments]
+        normalized_arguments = [normalize_argument(arg) for arg in arguments]
 
         # Create a mapping of argument keys to their replacements
         argument_mapping = {
@@ -342,7 +352,10 @@ class SPSDKUUU:
                 if key in argument_mapping:
                     replacement = argument_mapping[key]
                     # Check for .ZST or .BZ2 extension and modify the replacement string
-                    if replacement.upper().endswith(".ZST") or replacement.upper().endswith(".BZ2"):
+                    stripped_replacement = replacement.strip('"')
+                    if stripped_replacement.upper().endswith(
+                        ".ZST"
+                    ) or stripped_replacement.upper().endswith(".BZ2"):
                         if replacement.endswith('"'):
                             replacement = replacement[:-1] + '/*"'
                         else:
