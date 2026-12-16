@@ -182,6 +182,7 @@ message:
       # ------------------------------===== Input peer public key digest [Required] =====-------------------------------
       # Description: The algorithm used to generate the digest must be SHA256
       input_peer_public_key_digest: "0xdf00000000000000000000000000000000000000000000000000000000000000"
-      # ------------------------------===== Input user fixed info digest [Optional] =====-------------------------------
-      # Description: The algorithm used to generate the digest must be SHA256
-      input_user_fixed_info_digest: "0x0000000000000000000000000000000000000000000000000000000000000000"
+      # ----------------------------------===== Input user fixed info [Optional] =====----------------------------------
+      # Description: User fixed info given in plaintext. Its SHA256 digest will be computed and set in the signed
+      # message. When parsing a message binary, it holds the computed digest as the plaintext cannot be recovered.
+      input_user_fixed_info: "0x00000000000000000000000000000000"

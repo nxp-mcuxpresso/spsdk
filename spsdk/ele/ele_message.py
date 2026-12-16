@@ -470,7 +470,7 @@ class EleMessagePing(EleMessage):
     :cvar CMD: Command identifier for ping request message.
     """
 
-    CMD = MessageIDs.PING_REQ.tag
+    CMD = MessageIDs.PING_REQ
 
 
 class EleMessageDumpDebugBuffer(EleMessage):
@@ -486,7 +486,7 @@ class EleMessageDumpDebugBuffer(EleMessage):
     :cvar ELE_DEBUG_LOG_MAX_RSP_LENGTH: Maximum response length constant.
     """
 
-    CMD = MessageIDs.ELE_DUMP_DEBUG_BUFFER_REQ.tag
+    CMD = MessageIDs.ELE_DUMP_DEBUG_BUFFER_REQ
     RESPONSE_PAYLOAD_WORDS_COUNT = 21  # Maximum response length
     ELE_DEBUG_LOG_MAX_RSP_LENGTH = 0x17  # Maximum response length constant
 
@@ -610,7 +610,7 @@ class EleMessageReset(EleMessage):
     :cvar RESPONSE_HEADER_WORDS_COUNT: Number of header words in reset response.
     """
 
-    CMD = MessageIDs.RESET_REQ.tag
+    CMD = MessageIDs.RESET_REQ
     RESPONSE_HEADER_WORDS_COUNT = 0
     COULD_RESET_CHIP = True
 
@@ -626,7 +626,7 @@ class EleMessageEleFwAuthenticate(EleMessage):
     :cvar COMMAND_PAYLOAD_WORDS_COUNT: Number of payload words in the command message.
     """
 
-    CMD = MessageIDs.ELE_FW_AUTH_REQ.tag
+    CMD = MessageIDs.ELE_FW_AUTH_REQ
     COMMAND_PAYLOAD_WORDS_COUNT = 3
 
     def __init__(self, ele_fw_address: int) -> None:
@@ -666,15 +666,15 @@ class EleMessageOemContainerAuthenticate(EleMessage):
     :cvar COMMAND_PAYLOAD_WORDS_COUNT: Number of payload words in the command.
     """
 
-    CMD = MessageIDs.ELE_OEM_CNTN_AUTH_REQ.tag
+    CMD = MessageIDs.ELE_OEM_CNTN_AUTH_REQ
     RESPONSE_ROOT_CAUSES = {
-        ResponseIndication.ELE_INVALID_OPERATION_FAILURE_IND.tag: (
+        ResponseIndication.ELE_INVALID_OPERATION_FAILURE_IND: (
             "Another authentication is already on-going"
         ),
-        ResponseIndication.ELE_NO_AUTHENTICATION_FAILURE_IND.tag: (
+        ResponseIndication.ELE_NO_AUTHENTICATION_FAILURE_IND: (
             "Invalid configuration makes the container considered as unsigned"
         ),
-        ResponseIndication.ELE_BAD_VERSION_FAILURE_IND.tag: "Invalid fuse version",
+        ResponseIndication.ELE_BAD_VERSION_FAILURE_IND: "Invalid fuse version",
     }
     COMMAND_PAYLOAD_WORDS_COUNT = 2
 
@@ -713,10 +713,10 @@ class EleMessageVerifyImage(EleMessage):
     :cvar RESPONSE_PAYLOAD_WORDS_COUNT: Number of payload words in response.
     """
 
-    CMD = MessageIDs.ELE_VERIFY_IMAGE_REQ.tag
+    CMD = MessageIDs.ELE_VERIFY_IMAGE_REQ
     RESPONSE_ROOT_CAUSES = {
-        ResponseIndication.ELE_INVALID_OPERATION_FAILURE_IND.tag: "No authentication is on-going",
-        ResponseIndication.ELE_INVALID_MESSAGE_FAILURE_IND.tag: "Invalid image mask",
+        ResponseIndication.ELE_INVALID_OPERATION_FAILURE_IND: "No authentication is on-going",
+        ResponseIndication.ELE_INVALID_MESSAGE_FAILURE_IND: "Invalid image mask",
     }
     COMMAND_PAYLOAD_WORDS_COUNT = 1
     RESPONSE_PAYLOAD_WORDS_COUNT = 2
@@ -792,7 +792,7 @@ class EleMessageReleaseContainer(EleMessage):
     :cvar CMD: Command identifier for the release container request.
     """
 
-    CMD = MessageIDs.ELE_RELEASE_CONTAINER_REQ.tag
+    CMD = MessageIDs.ELE_RELEASE_CONTAINER_REQ
 
 
 class EleMessageForwardLifeCycleUpdate(EleMessage):
@@ -806,9 +806,9 @@ class EleMessageForwardLifeCycleUpdate(EleMessage):
     :cvar COMMAND_PAYLOAD_WORDS_COUNT: Number of payload words in the message.
     """
 
-    CMD = MessageIDs.ELE_FWD_LIFECYCLE_UP_REQ.tag
+    CMD = MessageIDs.ELE_FWD_LIFECYCLE_UP_REQ
     RESPONSE_ROOT_CAUSES = {
-        ResponseIndication.ELE_AUTH_SKIPPED_OR_FAILED_FAILURE_IND.tag: (
+        ResponseIndication.ELE_AUTH_SKIPPED_OR_FAILED_FAILURE_IND: (
             "Cannot move to OEM CLOSED because the authentication failed or was skipped"
         ),
     }
@@ -833,7 +833,7 @@ class EleMessageForwardLifeCycleUpdate(EleMessage):
         :return: Binary representation of the complete message.
         """
         ret = self.header_export()
-        ret += pack(LITTLE_ENDIAN + UINT16 + UINT8 + UINT8, self.lifecycle_update.tag, 0, 0)
+        ret += pack(LITTLE_ENDIAN + UINT16 + UINT8 + UINT8, self.lifecycle_update, 0, 0)
         return ret
 
 
@@ -853,13 +853,11 @@ class EleMessageForwardBootCrypto(EleMessage):
     :cvar COMMAND_PAYLOAD_WORDS_COUNT: Number of payload words in the message.
     """
 
-    CMD = MessageIDs.ELE_FWD_BOOT_CRYPTO_REQ.tag
+    CMD = MessageIDs.ELE_FWD_BOOT_CRYPTO_REQ
     RESPONSE_ROOT_CAUSES = {
-        ResponseIndication.ELE_BAD_PAYLOAD_FAILURE_IND.tag: "Invalid secure boot crypto magic",
-        ResponseIndication.ELE_INCONSISTENT_PAR_FAILURE_IND.tag: (
-            "Secure boot crypto magic mismatch"
-        ),
-        ResponseIndication.ELE_MUST_SIGNED_FAILURE_IND.tag: (
+        ResponseIndication.ELE_BAD_PAYLOAD_FAILURE_IND: "Invalid secure boot crypto magic",
+        ResponseIndication.ELE_INCONSISTENT_PAR_FAILURE_IND: ("Secure boot crypto magic mismatch"),
+        ResponseIndication.ELE_MUST_SIGNED_FAILURE_IND: (
             "Invalid signed message type, bit 15 in the container header must be set"
         ),
     }
@@ -909,7 +907,7 @@ class EleMessageForwardBootCrypto(EleMessage):
             LITTLE_ENDIAN + UINT32 + UINT32 + UINT16 + UINT16,
             0,
             signed_msg_address,
-            self.secure_boot_crypto_mode.tag,
+            self.secure_boot_crypto_mode,
             0,
         )
         return ret
@@ -945,7 +943,7 @@ class EleMessageGetEvents(EleMessage):
     :cvar MAX_EVENT_CNT: Maximum number of events that can be stored.
     """
 
-    CMD = MessageIDs.ELE_GET_EVENTS_REQ.tag
+    CMD = MessageIDs.ELE_GET_EVENTS_REQ
     RESPONSE_PAYLOAD_WORDS_COUNT = 10
 
     MAX_EVENT_CNT = 8
@@ -1112,7 +1110,7 @@ class EleMessageStartTrng(EleMessage):
     :cvar CMD: Command identifier for the start TRNG request message.
     """
 
-    CMD = MessageIDs.START_RNG_REQ.tag
+    CMD = MessageIDs.START_RNG_REQ
 
 
 class EleMessageGetTrngState(EleMessage):
@@ -1127,7 +1125,7 @@ class EleMessageGetTrngState(EleMessage):
     :cvar RESPONSE_PAYLOAD_WORDS_COUNT: Expected response payload size in words.
     """
 
-    CMD = MessageIDs.GET_TRNG_STATE_REQ.tag
+    CMD = MessageIDs.GET_TRNG_STATE_REQ
     RESPONSE_PAYLOAD_WORDS_COUNT = 1
 
     def __init__(self) -> None:
@@ -1137,8 +1135,8 @@ class EleMessageGetTrngState(EleMessage):
         and CSAL state set to ELE_CSAL_NOT_READY.
         """
         super().__init__()
-        self.ele_trng_state = EleTrngState.ELE_TRNG_PROGRAM.tag
-        self.ele_csal_state = EleCsalState.ELE_CSAL_NOT_READY.tag
+        self.ele_trng_state = EleTrngState.ELE_TRNG_PROGRAM
+        self.ele_csal_state = EleCsalState.ELE_CSAL_NOT_READY
 
     def decode_response(self, response: bytes) -> None:
         """Decode response from target.
@@ -1181,12 +1179,12 @@ class EleMessageCommit(EleMessage):
     :cvar RESPONSE_PAYLOAD_WORDS_COUNT: Number of payload words in response.
     """
 
-    CMD = MessageIDs.ELE_COMMIT_REQ.tag
+    CMD = MessageIDs.ELE_COMMIT_REQ
     RESPONSE_ROOT_CAUSES = {
-        ResponseIndication.ELE_INVALID_MESSAGE_FAILURE_IND.tag: (
+        ResponseIndication.ELE_INVALID_MESSAGE_FAILURE_IND: (
             "The information encoded in the request is invalid"
         ),
-        ResponseIndication.ELE_INVALID_OPERATION_FAILURE_IND.tag: (
+        ResponseIndication.ELE_INVALID_OPERATION_FAILURE_IND: (
             "OEM version or SRK revocation is targeted but there are events in the event " "queue"
         ),
     }
@@ -1212,7 +1210,7 @@ class EleMessageCommit(EleMessage):
         """
         ret = 0
         for rule in self.info_to_commit:
-            ret |= rule.tag
+            ret |= rule
         return ret
 
     def mask_to_info2commit(self, mask: int) -> list[EleInfo2Commit]:
@@ -1274,7 +1272,7 @@ class EleMessageGetFwStatus(EleMessage):
     :cvar RESPONSE_PAYLOAD_WORDS_COUNT: Expected response payload size in words.
     """
 
-    CMD = MessageIDs.GET_FW_STATUS_REQ.tag
+    CMD = MessageIDs.GET_FW_STATUS_REQ
     RESPONSE_PAYLOAD_WORDS_COUNT = 1
 
     def __init__(self) -> None:
@@ -1284,7 +1282,7 @@ class EleMessageGetFwStatus(EleMessage):
         is not in place.
         """
         super().__init__()
-        self.ele_fw_status = EleFwStatus.ELE_FW_STATUS_NOT_IN_PLACE.tag
+        self.ele_fw_status = EleFwStatus.ELE_FW_STATUS_NOT_IN_PLACE
 
     def decode_response(self, response: bytes) -> None:
         """Decode response from target.
@@ -1319,7 +1317,7 @@ class EleMessageGetFwVersion(EleMessage):
     :cvar RESPONSE_PAYLOAD_WORDS_COUNT: Expected response payload size in words.
     """
 
-    CMD = MessageIDs.GET_FW_VERSION_REQ.tag
+    CMD = MessageIDs.GET_FW_VERSION_REQ
     RESPONSE_PAYLOAD_WORDS_COUNT = 2
 
     def __init__(self) -> None:
@@ -1377,10 +1375,10 @@ class EleMessageReadCommonFuse(EleMessage):
     :cvar RESPONSE_PAYLOAD_WORDS_COUNT: Number of payload words in response.
     """
 
-    CMD = MessageIDs.READ_COMMON_FUSE.tag
+    CMD = MessageIDs.READ_COMMON_FUSE
     RESPONSE_ROOT_CAUSES = {
-        ResponseIndication.ELE_INCONSISTENT_PAR_FAILURE_IND.tag: "Invalid fuse ID",
-        ResponseIndication.ELE_INVALID_MESSAGE_FAILURE_IND.tag: (
+        ResponseIndication.ELE_INCONSISTENT_PAR_FAILURE_IND: "Invalid fuse ID",
+        ResponseIndication.ELE_INVALID_MESSAGE_FAILURE_IND: (
             "Unused command fields are not set to 0"
         ),
     }
@@ -1531,7 +1529,7 @@ class EleMessageReadShadowFuse(EleMessageReadCommonFuse):
     :cvar CMD: Message command identifier for shadow fuse read operations.
     """
 
-    CMD = MessageIDs.READ_SHADOW_FUSE.tag
+    CMD = MessageIDs.READ_SHADOW_FUSE
     RESPONSE_PAYLOAD_WORDS_COUNT = 1
     VALID_RESPONSE_WORDS_COUNTS: ClassVar[tuple[int, ...]] = (3,)
 
@@ -1560,7 +1558,7 @@ class EleMessageGetInfo(EleMessage):
     :cvar MAX_RESPONSE_DATA_SIZE: Maximum size of response data in bytes.
     """
 
-    CMD = MessageIDs.GET_INFO_REQ.tag
+    CMD = MessageIDs.GET_INFO_REQ
     COMMAND_PAYLOAD_WORDS_COUNT = 3
     MAX_RESPONSE_DATA_SIZE = 256
     BASIC_INFO_SIZE = 160
@@ -1831,14 +1829,14 @@ class EleMessageDeriveKey(EleMessage):
     :cvar MAX_RESPONSE_DATA_SIZE: Maximum size of response data from ELE.
     """
 
-    CMD = MessageIDs.ELE_DERIVE_KEY_REQ.tag
+    CMD = MessageIDs.ELE_DERIVE_KEY_REQ
     RESPONSE_ROOT_CAUSES = {
-        ResponseIndication.ELE_WRONG_SIZE_FAILURE_IND.tag: "Output key size must be 16 or 32 bytes",
-        ResponseIndication.ELE_DISABLED_FEATURE_FAILURE_IND.tag: (
+        ResponseIndication.ELE_WRONG_SIZE_FAILURE_IND: "Output key size must be 16 or 32 bytes",
+        ResponseIndication.ELE_DISABLED_FEATURE_FAILURE_IND: (
             "Only one call per message unit is allowed"
         ),
-        ResponseIndication.ELE_INCONSISTENT_PAR_FAILURE_IND.tag: "Reserved field is not 0",
-        ResponseIndication.ELE_INVALID_KEY_FAILURE_IND.tag: "ELE master key is not ready",
+        ResponseIndication.ELE_INCONSISTENT_PAR_FAILURE_IND: "Reserved field is not 0",
+        ResponseIndication.ELE_INVALID_KEY_FAILURE_IND: "ELE master key is not ready",
     }
     COMMAND_PAYLOAD_WORDS_COUNT = 6
     MAX_RESPONSE_DATA_SIZE = 32
@@ -2075,9 +2073,9 @@ class EleMessageGenerateKeyBlob(EleMessage):
 
     KEYBLOB_TAG = 0x81
     KEYBLOB_VERSION = 0x00
-    CMD = MessageIDs.GENERATE_KEY_BLOB_REQ.tag
+    CMD = MessageIDs.GENERATE_KEY_BLOB_REQ
     RESPONSE_ROOT_CAUSES = {
-        ResponseIndication.ELE_WRONG_SIZE_FAILURE_IND.tag: "Output size is too small",
+        ResponseIndication.ELE_WRONG_SIZE_FAILURE_IND: "Output size is too small",
     }
     COMMAND_PAYLOAD_WORDS_COUNT = 7
     MAX_RESPONSE_DATA_SIZE = 512
@@ -2239,7 +2237,7 @@ class EleMessageGenerateKeyBlobDek(EleMessageGenerateKeyBlob):
             LITTLE_ENDIAN + UINT8 + UINT8 + UINT8 + UINT8,
             0x01,  # Flags - DEK
             len(self.key),
-            self.algorithm.tag,
+            self.algorithm,
             0,
         )
         return header + options + self.key
@@ -2367,7 +2365,7 @@ class EleMessageGenerateKeyBLobOtfad(EleMessageGenerateKeyBlob):
             LITTLE_ENDIAN + UINT8 + UINT8 + UINT8 + UINT8,
             0x02,  # Flags - OTFAD
             0x28,
-            self.algorithm.tag,
+            self.algorithm,
             0,
         )
         end_address = self.end_address
@@ -2482,7 +2480,7 @@ class EleMessageGenerateKeyBlobIee(EleMessageGenerateKeyBlob):
             LITTLE_ENDIAN + UINT8 + UINT8 + UINT8 + UINT8,
             0x03,  # Flags - IEE
             len(self.key),
-            self.algorithm.tag,
+            self.algorithm,
             0,
         )
         region_attribute = 0
@@ -2493,7 +2491,7 @@ class EleMessageGenerateKeyBlobIee(EleMessageGenerateKeyBlob):
             if len(self.key) == 64:
                 region_attribute |= 0x01
         else:
-            region_attribute |= self.ctr_mode.tag << 4
+            region_attribute |= self.ctr_mode << 4
             if len(self.key) == 32:
                 region_attribute |= 0x01
 
@@ -2542,7 +2540,9 @@ class EleMessageGenerateKeyBlobIee(EleMessageGenerateKeyBlob):
             key2 = align_block(self.key[key_len // 2 :], 32, 0)
         ret = super().info()
         if self.algorithm == KeyBlobEncryptionAlgorithm.AES_CTR:
-            ret += f"AES Counter mode:{KeyBlobEncryptionIeeCtrModes.get_description(self.ctr_mode.tag)}\n"
+            ret += (
+                f"AES Counter mode:{KeyBlobEncryptionIeeCtrModes.get_description(self.ctr_mode)}\n"
+            )
             ret += f"AES Counter:     {self.aes_counter.hex()}\n"
         ret += f"Key1:            {key1.hex()}\n"
         ret += f"Key2:            {key2.hex()}\n"
@@ -2564,7 +2564,7 @@ class EleMessageLoadKeyBLob(EleMessage):
     :cvar COMMAND_PAYLOAD_WORDS_COUNT: Number of payload words in the command.
     """
 
-    CMD = MessageIDs.LOAD_KEY_BLOB_REQ.tag
+    CMD = MessageIDs.LOAD_KEY_BLOB_REQ
     COMMAND_PAYLOAD_WORDS_COUNT = 3
 
     def __init__(self, key_identifier: int, keyblob: bytes) -> None:
@@ -2633,25 +2633,23 @@ class EleMessageWriteFuse(EleMessage):
     :cvar RESPONSE_PAYLOAD_WORDS_COUNT: Number of payload words in the response.
     """
 
-    CMD = MessageIDs.WRITE_FUSE.tag
+    CMD = MessageIDs.WRITE_FUSE
     RESPONSE_ROOT_CAUSES = {
-        ResponseIndication.ELE_WRONG_SIZE_FAILURE_IND.tag: (
+        ResponseIndication.ELE_WRONG_SIZE_FAILURE_IND: (
             "Inconsistent request: invalid bit length, bit outside of the fuse map, request "
             "overlaps two fuse banks or payload does not match the bit length"
         ),
-        ResponseIndication.ELE_OTP_PROGFAIL_FAILURE_IND.tag: "The write operation failed",
-        ResponseIndication.ELE_OTP_LOCKED_FAILURE_IND.tag: (
+        ResponseIndication.ELE_OTP_PROGFAIL_FAILURE_IND: "The write operation failed",
+        ResponseIndication.ELE_OTP_LOCKED_FAILURE_IND: (
             "Fuse is locked or the ECC fuse word is already programmed"
         ),
-        ResponseIndication.ELE_OTP_INVALID_IDX_FAILURE_IND.tag: (
+        ResponseIndication.ELE_OTP_INVALID_IDX_FAILURE_IND: (
             "Write of a redundant bit in a redundant bank or write of a protected fuse"
         ),
-        ResponseIndication.ELE_INVALID_LIFECYCLE_IND.tag: (
+        ResponseIndication.ELE_INVALID_LIFECYCLE_IND: (
             "The targeted fuse cannot be written in the current lifecycle"
         ),
-        ResponseIndication.ELE_BAD_VALUE_FAILURE_IND.tag: (
-            "Payload is not coherent with the request"
-        ),
+        ResponseIndication.ELE_BAD_VALUE_FAILURE_IND: ("Payload is not coherent with the request"),
     }
     COMMAND_PAYLOAD_WORDS_COUNT = 2
     RESPONSE_PAYLOAD_WORDS_COUNT = 1
@@ -2718,7 +2716,7 @@ class EleMessageWriteShadowFuse(EleMessage):
     :cvar COMMAND_PAYLOAD_WORDS_COUNT: Number of payload words in the message.
     """
 
-    CMD = MessageIDs.WRITE_SHADOW_FUSE.tag
+    CMD = MessageIDs.WRITE_SHADOW_FUSE
     COMMAND_PAYLOAD_WORDS_COUNT = 2
 
     def __init__(self, index: int, value: int) -> None:
@@ -2760,12 +2758,12 @@ class EleMessageEnableApc(EleMessage):
     :cvar CMD: Command identifier for the ELE enable APC request.
     """
 
-    CMD = MessageIDs.ELE_ENABLE_APC_REQ.tag
+    CMD = MessageIDs.ELE_ENABLE_APC_REQ
     RESPONSE_ROOT_CAUSES = {
-        ResponseIndication.ELE_APC_ALREADY_ENABLED_FAILURE_IND.tag: (
+        ResponseIndication.ELE_APC_ALREADY_ENABLED_FAILURE_IND: (
             "The APC is already released from reset"
         ),
-        ResponseIndication.ELE_WRONG_BOOT_MODE_FAILURE_IND.tag: (
+        ResponseIndication.ELE_WRONG_BOOT_MODE_FAILURE_IND: (
             "The current boot mode is not low power mode"
         ),
     }
@@ -2780,12 +2778,12 @@ class EleMessageEnableRtc(EleMessage):
     :cvar CMD: Command identifier for the ELE enable RTC request.
     """
 
-    CMD = MessageIDs.ELE_ENABLE_RTC_REQ.tag
+    CMD = MessageIDs.ELE_ENABLE_RTC_REQ
     RESPONSE_ROOT_CAUSES = {
-        ResponseIndication.ELE_RTC_ALREADY_ENABLED_FAILURE_IND.tag: (
+        ResponseIndication.ELE_RTC_ALREADY_ENABLED_FAILURE_IND: (
             "The RTC is already released from reset"
         ),
-        ResponseIndication.ELE_WRONG_BOOT_MODE_FAILURE_IND.tag: (
+        ResponseIndication.ELE_WRONG_BOOT_MODE_FAILURE_IND: (
             "The current boot mode is not low power mode"
         ),
     }
@@ -2801,7 +2799,7 @@ class EleMessageResetApcContext(EleMessage):
     :cvar CMD: Message command identifier for APC context reset request.
     """
 
-    CMD = MessageIDs.ELE_RESET_APC_CTX_REQ.tag
+    CMD = MessageIDs.ELE_RESET_APC_CTX_REQ
 
 
 class EleMessageSessionOpen(EleMessage):
@@ -3501,7 +3499,7 @@ class EleMessageKeyStoreClose(EleMessage):
     :cvar RESPONSE_PAYLOAD_WORDS_COUNT: Number of payload words in response (0).
     """
 
-    CMD = MessageIDs.KEY_STORE_CLOSE_REQ.tag
+    CMD = MessageIDs.KEY_STORE_CLOSE_REQ
     VERSION = 0x07  # Version for HSM API
     RESPONSE_INDICATIONS = HsmResponseIndication
     COMMAND_PAYLOAD_WORDS_COUNT = 1  # Key store handle only

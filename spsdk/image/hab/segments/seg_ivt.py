@@ -54,7 +54,7 @@ class SegIVT(PaddingSegment):
         :param version: The version of IVT and Image format, defaults to 0x40.
         """
         super().__init__()
-        self._header = Header(SegmentTag.IVT.tag, version)
+        self._header = Header(SegmentTag.IVT, version)
         self._header.length = self.SIZE
         self.app_address = 0
         self.rs1 = 0
@@ -199,7 +199,7 @@ class SegIVT(PaddingSegment):
         :raises SPSDKParsingError: Invalid input data size for IVT segment
         :return: SegIVT object with parsed data
         """
-        header = Header.parse(data, SegmentTag.IVT.tag)
+        header = Header.parse(data, SegmentTag.IVT)
         required_size = header.size + calcsize(cls.FORMAT)
         if len(data) < required_size:
             raise SPSDKParsingError(

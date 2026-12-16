@@ -495,7 +495,7 @@ def test_plain_key_properties_invalid(key_length: int, key_properties: int | Non
     [
         (DevHsmSB31, "rw612", 0x30),
         (DevHsmSB31, "mcxa457", 0x28),
-        (DevHsmSB4, "mimxrtl3450", 0x30),
+        (DevHsmSB4, "mimxrtl3450", 0x28),
     ],
 )
 @pytest.mark.parametrize(

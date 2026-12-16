@@ -2,6 +2,78 @@
 Migration guide
 ===============
 
+Changes in SPSDK 3.15.0
+=======================
+
+CLI Changes
+-----------
+
+nxpimage
+^^^^^^^^
+* In the ``nxpimage signed-msg`` configuration, when used with the ``key_exchange_req`` message,
+  the 'input_user_fixed_info_digest' key has been removed and replaced by 'input_user_fixed_info'.
+  For the KeyExchange message, the plaintext user fixed info (not its digest) needs to be set as
+  input for key derivation. SPSDK will compute its digest and add it to the generated signed
+  message.
+
+Changes in SPSDK 3.13.0
+=======================
+
+Installation changes
+--------------------
+
+debug probes
+^^^^^^^^^^^^
+* The PyOCD debug probe plugin ``spsdk-pyocd`` is no longer installed with SPSDK. The default
+  installation contains only the ``spsdk-mcu-link`` plugin (``mcu-link`` interface for NXP MCU-Link
+  and LPC-Link debug probes). Other debug probes, e.g. a SEGGER J-Link that was used through PyOCD,
+  are not found anymore: ``nxpdebugmbox`` and ``shadowregs`` report
+  ``Debug probe with defined parameters is not connected in system!`` and the ``-i pyocd`` option
+  fails with ``Defined interface(pyocd) is not in available interfaces: ['mcu-link']``.
+  Install the SPSDK plugin of your debug probe:
+
+  .. code-block:: bash
+
+      pip install "spsdk[jlink]"         # SEGGER J-Link, jlink interface
+      pip install "spsdk[pemicro]"       # P&E Micro, pemicro interface
+      pip install "spsdk[lauterbach]"    # Lauterbach, lauterbach interface
+      pip install "spsdk-pyocd>=0.3.12"  # PyOCD as before SPSDK 3.13.0, pyocd interface
+
+  ``spsdk[all]`` installs the J-Link, P&E Micro and Lauterbach plugins, but not ``spsdk-pyocd``.
+
+* Debug probe plugin releases older than ``spsdk-jlink`` 0.3.12, ``spsdk-pemicro`` 0.3.12,
+  ``spsdk-pyocd`` 0.3.12, ``spsdk-lauterbach`` 0.5.9 and ``spsdk-mcu-link`` 0.6.18 can't be loaded
+  (see the ``DebugProbeCoreSightOnly`` API change below). SPSDK only prints a warning such as
+  ``Module spsdk_jlink.probe could not be loaded: cannot import name 'DebugProbeCoreSightOnly' from
+  'spsdk.debuggers.debug_probe'`` and the interface of the plugin is not available. The SPSDK extras
+  (e.g. ``spsdk[jlink]``) and the SPSDK requirement of ``spsdk-mcu-link`` install compatible
+  versions; update a plugin installed directly, e.g. ``pip install --upgrade spsdk-pyocd``. In a uv
+  project, ``uv add "spsdk-pyocd>=0.3.12"`` updates ``pyproject.toml``, ``uv.lock`` and the
+  environment, including a plugin version pinned in the lock file.
+
+* ``nxpdebugmbox tool list-probes`` lists the connected debug probes with their interface. A debug
+  probe supported by more than one installed plugin (e.g. a J-Link with both ``spsdk-jlink`` and
+  ``spsdk-pyocd``) is listed once per interface. Select the interface with the ``-i`` option, e.g.
+  ``nxpdebugmbox -i jlink ...``; otherwise nxpdebugmbox asks which probe to use, or fails when the
+  ``SPSDK_INTERACTIVE_DISABLED`` environment variable is set.
+
+API changes
+-----------
+
+debug probes
+^^^^^^^^^^^^
+* ``DebugProbeCoreSightOnly`` can no longer be imported from ``spsdk.debuggers.debug_probe``; import
+  it from ``spsdk.debuggers.debug_probe_arm``, available since SPSDK 3.11.0. Likewise, import
+  ``DebugProbeDsc`` and ``TapConfig`` from ``spsdk.debuggers.debug_probe_dsc``. A debug probe plugin
+  that also supports SPSDK versions older than 3.11.0 can fall back to the old location:
+
+  .. code-block:: python
+
+      try:
+          from spsdk.debuggers.debug_probe_arm import DebugProbeCoreSightOnly
+      except ImportError:  # SPSDK older than 3.11.0
+          from spsdk.debuggers.debug_probe import DebugProbeCoreSightOnly
+
 Changes in SPSDK 3.11.0
 =======================
 
@@ -195,7 +267,8 @@ API changes
 
 * SPSDK will no longer contain code for specific debuggers (spsdk/debuggers) Debuggers will be installed via plugins
 
-  * the default installation of SPSDK will install PyOCD and MCU-Link
+  * the default installation of SPSDK will install PyOCD and MCU-Link (PyOCD is no longer installed
+    since SPSDK 3.13.0, see `Changes in SPSDK 3.13.0`_)
   * user may install/uninstall support for additional debuggers. (NXP offers some debugger plugins via `spsdk plugins <https://github.com/nxp-mcuxpresso/spsdk_plugins>`_)
 
 
@@ -250,7 +323,7 @@ API changes
 
 * All XML data in database were converted to JSON format. This change is transparent for the user.
 
-* J-Link and PE Micro debugger interfaces support were moved to SPSDK plugins repository. J-Link is still supported by PyOCD in base installation.
+* J-Link and PE Micro debugger interfaces support were moved to SPSDK plugins repository. J-Link is still supported by PyOCD in base installation (PyOCD is no longer part of the base installation since SPSDK 3.13.0, see `Changes in SPSDK 3.13.0`_).
 
 * List of VID/PIDs of devices were moved to database from the code.
 

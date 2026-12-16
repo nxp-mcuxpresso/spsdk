@@ -391,10 +391,10 @@ class DevHsmSB4(DevHsm):
         core_id = chip_config.core_ids.from_label(chip_config.core_ids.labels()[0])
         # 3.6 Add SB4 descriptor as a AHAB image
         data_iae_flags = ImageArrayEntryV2.create_flags(
-            image_type=ImageArrayEntryV2.get_image_types(ahab.chip_config, core_id.tag)
-            .from_label("secure_binary_4")
-            .tag,
-            core_id=core_id.tag,
+            image_type=ImageArrayEntryV2.get_image_types(ahab.chip_config, core_id).from_label(
+                "secure_binary_4"
+            ),
+            core_id=core_id,
             hash_type=AHABSignHashAlgorithm.from_label(EnumHashAlgorithm.SHA384.label.upper()),
         )
         data_image = ImageArrayEntryV2(
@@ -643,7 +643,7 @@ class DevHsmSB4(DevHsm):
             + len(key)
         )
         hsm_store_key_res = self.mboot.tp_hsm_store_key(
-            key_type.tag,
+            key_type,
             key_properties,
             self.devbuff_base,
             len(key),

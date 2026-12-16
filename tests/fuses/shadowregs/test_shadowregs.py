@@ -62,6 +62,33 @@ def get_shadow_registers(family: FamilyRevision) -> SR.ShadowRegisters:
     return SR.ShadowRegisters(family=family, fuse_operator=operator)
 
 
+def _write_reg(
+    shadowregs: SR.ShadowRegisters, reg_name: str, data: int | bytes | bytearray
+) -> None:
+    """Set raw value of shadow register and write it into the target.
+
+    :param shadowregs: Shadow registers instance.
+    :param reg_name: Register name.
+    :param data: Value to be written.
+    """
+    shadowregs.set_value(reg_name, data, raw=True)
+    shadowregs.write_single(reg_name)
+
+
+def _read_reg(shadowregs: SR.ShadowRegisters, reg_name: str, force: bool = False) -> bytes:
+    """Read shadow register from the target and return its raw value in bytes.
+
+    :param shadowregs: Shadow registers instance.
+    :param reg_name: Register name.
+    :param force: Force read even when the register is marked as non-readable.
+    :return: Raw register value in bytes.
+    """
+    shadowregs.read_single(reg_name, force=force)
+    return shadowregs.registers.find_reg(reg_name, include_group_regs=True).get_bytes_value(
+        raw=True
+    )
+
+
 class TestDatabaseManager:
     """SPSDK Test Database Manager for shadow registers operations.
 
@@ -145,19 +172,19 @@ def test_shadowreg_set_get_reg(mock_test_database: Any, data_dir: str) -> None:
     for i in range(32):
         test_val[i] = i
 
-    shadowregs.set_register("REG1", 0x12345678)
-    shadowregs.set_register("REG2", 0x4321)
-    shadowregs.set_register("REG_INVERTED_AP", 0xA5A5A5A5)
-    shadowregs.set_register("REG_BIG", test_val)
-    shadowregs.set_register("REG_BIG_REV", test_val)
+    _write_reg(shadowregs, "REG1", 0x12345678)
+    _write_reg(shadowregs, "REG2", 0x4321)
+    _write_reg(shadowregs, "REG_INVERTED_AP", 0xA5A5A5A5)
+    _write_reg(shadowregs, "REG_BIG", test_val)
+    _write_reg(shadowregs, "REG_BIG_REV", test_val)
 
-    assert shadowregs.get_register("REG1") == 0x12345678.to_bytes(4, Endianness.BIG.value)
-    assert shadowregs.get_register("REG2") == 0x4321.to_bytes(2, Endianness.BIG.value)
-    assert shadowregs.get_register("REG_INVERTED_AP", force=True) == 0xA5A5A5A5.to_bytes(
+    assert _read_reg(shadowregs, "REG1") == 0x12345678.to_bytes(4, Endianness.BIG.value)
+    assert _read_reg(shadowregs, "REG2") == 0x4321.to_bytes(2, Endianness.BIG.value)
+    assert _read_reg(shadowregs, "REG_INVERTED_AP", force=True) == 0xA5A5A5A5.to_bytes(
         4, Endianness.BIG.value
     )
-    assert shadowregs.get_register("REG_BIG") == test_val
-    assert shadowregs.get_register("REG_BIG_REV") == test_val
+    assert _read_reg(shadowregs, "REG_BIG") == test_val
+    assert _read_reg(shadowregs, "REG_BIG_REV") == test_val
 
 
 def test_shadowreg_set_reg_invalid(mock_test_database: Any, data_dir: str) -> None:
@@ -171,10 +198,10 @@ def test_shadowreg_set_reg_invalid(mock_test_database: Any, data_dir: str) -> No
     """
     shadowregs = get_shadow_registers(FamilyRevision("dev2"))
     with pytest.raises(SPSDKError):
-        shadowregs.set_register("REG1", 0x1234567800004321)
+        _write_reg(shadowregs, "REG1", 0x1234567800004321)
 
     with pytest.raises(SPSDKError):
-        shadowregs.set_register("REG1_Invalid", 0x12345678)
+        _write_reg(shadowregs, "REG1_Invalid", 0x12345678)
 
 
 def test_shadowreg_get_reg_invalid(mock_test_database: Any, data_dir: str) -> None:
@@ -189,7 +216,7 @@ def test_shadowreg_get_reg_invalid(mock_test_database: Any, data_dir: str) -> No
     """
     shadowregs = get_shadow_registers(FamilyRevision("dev2"))
     with pytest.raises(SPSDKError):
-        shadowregs.get_register("REG1_Invalid")
+        _read_reg(shadowregs, "REG1_Invalid")
 
 
 def test_shadowreg_invalid_probe(mock_test_database: Any, data_dir: str) -> None:
@@ -206,10 +233,10 @@ def test_shadowreg_invalid_probe(mock_test_database: Any, data_dir: str) -> None
     shadowregs = SR.ShadowRegisters(family=FamilyRevision("dev2"), fuse_operator=operator)
 
     with pytest.raises(SPSDKError):
-        shadowregs.set_register("REG1", 0x12345678)
+        _write_reg(shadowregs, "REG1", 0x12345678)
 
     with pytest.raises(SPSDKError):
-        shadowregs.get_register("REG1")
+        _read_reg(shadowregs, "REG1")
 
 
 def test_shadowreg_yml(mock_test_database: Any, data_dir: str, tmpdir: Any) -> None:
@@ -236,20 +263,20 @@ def test_shadowreg_yml(mock_test_database: Any, data_dir: str, tmpdir: Any) -> N
 
     test_val_rev = copy(test_val)
     test_val_rev.reverse()
-    shadowregs.set_register("REG1", 0x12345678)
-    shadowregs.set_register("REG2", 0x4321)
-    shadowregs.set_register("REG_INVERTED_AP", 0xEDCBA987)
-    shadowregs.set_register("REG_BIG", test_val)
-    shadowregs.set_register("REG_BIG_REV", test_val)
+    _write_reg(shadowregs, "REG1", 0x12345678)
+    _write_reg(shadowregs, "REG2", 0x4321)
+    _write_reg(shadowregs, "REG_INVERTED_AP", 0xEDCBA987)
+    _write_reg(shadowregs, "REG_BIG", test_val)
+    _write_reg(shadowregs, "REG_BIG_REV", test_val)
 
-    assert shadowregs.get_register("REG1") == 0x12345678.to_bytes(4, Endianness.BIG.value)
-    assert shadowregs.get_register("REG2") == 0x4321.to_bytes(2, Endianness.BIG.value)
+    assert _read_reg(shadowregs, "REG1") == 0x12345678.to_bytes(4, Endianness.BIG.value)
+    assert _read_reg(shadowregs, "REG2") == 0x4321.to_bytes(2, Endianness.BIG.value)
     # REG_INVERTED_AP is reserved
-    assert shadowregs.get_register("REG_INVERTED_AP", force=True) == 0xEDCBA987.to_bytes(
+    assert _read_reg(shadowregs, "REG_INVERTED_AP", force=True) == 0xEDCBA987.to_bytes(
         4, Endianness.BIG.value
     )
-    assert shadowregs.get_register("REG_BIG") == test_val
-    assert shadowregs.get_register("REG_BIG_REV") == test_val
+    assert _read_reg(shadowregs, "REG_BIG") == test_val
+    assert _read_reg(shadowregs, "REG_BIG_REV") == test_val
 
     # Test of full configuration including computed fields
     cfg = shadowregs.get_config()
@@ -259,32 +286,32 @@ def test_shadowreg_yml(mock_test_database: Any, data_dir: str, tmpdir: Any) -> N
     shadowregs_load = SR.ShadowRegisters.load_from_config(
         cfg, ShadowregsOperator(FamilyRevision.load_from_config(cfg), probe)
     )
-    shadowregs_load.set_all_registers(verify=True)
+    shadowregs_load.write_all(verify=True)
     # Value with updated CRC RESERVED field and DEV TEST BIT
-    assert shadowregs_load.get_register("REG1") == 0x92345678.to_bytes(4, Endianness.BIG.value)
+    assert _read_reg(shadowregs_load, "REG1") == 0x92345678.to_bytes(4, Endianness.BIG.value)
     # Stored just usable part
-    assert shadowregs_load.get_register("REG2") == 0x4321.to_bytes(2, Endianness.BIG.value)
-    assert shadowregs_load.get_register("REG_INVERTED_AP", force=True) == 0xEDCBA987.to_bytes(
+    assert _read_reg(shadowregs_load, "REG2") == 0x4321.to_bytes(2, Endianness.BIG.value)
+    assert _read_reg(shadowregs_load, "REG_INVERTED_AP", force=True) == 0xEDCBA987.to_bytes(
         4, Endianness.BIG.value
     )
-    assert shadowregs_load.get_register("REG_BIG") == test_val
-    assert shadowregs_load.get_register("REG_BIG_REV") == test_val
+    assert _read_reg(shadowregs_load, "REG_BIG") == test_val
+    assert _read_reg(shadowregs_load, "REG_BIG_REV") == test_val
 
     # Test loaded registers only
     cfg["registers"] = {"REG1": 0xF0F0F0F0}
     shadowregs = SR.ShadowRegisters.load_from_config(
         cfg, ShadowregsOperator(FamilyRevision.load_from_config(cfg), probe)
     )
-    shadowregs.set_loaded_registers()
-    assert shadowregs.get_register("REG1") == 0xF0F0F0F0.to_bytes(4, Endianness.BIG.value)
-    assert shadowregs.get_register("REG2") == 0x4321.to_bytes(2, Endianness.BIG.value)
+    shadowregs.write_loaded()
+    assert _read_reg(shadowregs, "REG1") == 0xF0F0F0F0.to_bytes(4, Endianness.BIG.value)
+    assert _read_reg(shadowregs, "REG2") == 0x4321.to_bytes(2, Endianness.BIG.value)
     cfg["registers"] = {"REG2": 0x0}
     shadowregs = SR.ShadowRegisters.load_from_config(
         cfg, ShadowregsOperator(FamilyRevision.load_from_config(cfg), probe)
     )
-    shadowregs.set_loaded_registers()
-    assert shadowregs.get_register("REG1") == 0xF0F0F0F0.to_bytes(4, Endianness.BIG.value)
-    assert shadowregs.get_register("REG2") == 0x0.to_bytes(2, Endianness.BIG.value)
+    shadowregs.write_loaded()
+    assert _read_reg(shadowregs, "REG1") == 0xF0F0F0F0.to_bytes(4, Endianness.BIG.value)
+    assert _read_reg(shadowregs, "REG2") == 0x0.to_bytes(2, Endianness.BIG.value)
 
 
 def test_shadowreg_yml_compute_values(mock_test_database: Any, data_dir: str, tmpdir: Any) -> None:
@@ -309,20 +336,20 @@ def test_shadowreg_yml_compute_values(mock_test_database: Any, data_dir: str, tm
 
     test_val_rev = copy(test_val)
     test_val_rev.reverse()
-    shadowregs.set_register("REG1", 0x12345678)
-    shadowregs.set_register("REG2", 0x4321)
-    shadowregs.set_register("REG_INVERTED_AP", 0xEDCBA987)
-    shadowregs.set_register("REG_BIG", test_val)
-    shadowregs.set_register("REG_BIG_REV", test_val)
+    _write_reg(shadowregs, "REG1", 0x12345678)
+    _write_reg(shadowregs, "REG2", 0x4321)
+    _write_reg(shadowregs, "REG_INVERTED_AP", 0xEDCBA987)
+    _write_reg(shadowregs, "REG_BIG", test_val)
+    _write_reg(shadowregs, "REG_BIG_REV", test_val)
 
-    assert shadowregs.get_register("REG1") == 0x12345678.to_bytes(4, Endianness.BIG.value)
-    assert shadowregs.get_register("REG2") == 0x4321.to_bytes(2, Endianness.BIG.value)
+    assert _read_reg(shadowregs, "REG1") == 0x12345678.to_bytes(4, Endianness.BIG.value)
+    assert _read_reg(shadowregs, "REG2") == 0x4321.to_bytes(2, Endianness.BIG.value)
     # REG_INVERTED_AP is reserved
-    assert shadowregs.get_register("REG_INVERTED_AP", force=True) == 0xEDCBA987.to_bytes(
+    assert _read_reg(shadowregs, "REG_INVERTED_AP", force=True) == 0xEDCBA987.to_bytes(
         4, Endianness.BIG.value
     )
-    assert shadowregs.get_register("REG_BIG") == test_val
-    assert shadowregs.get_register("REG_BIG_REV") == test_val
+    assert _read_reg(shadowregs, "REG_BIG") == test_val
+    assert _read_reg(shadowregs, "REG_BIG_REV") == test_val
 
     # Test of configuration without computed fields
     cfg = shadowregs.get_config()
@@ -333,16 +360,16 @@ def test_shadowreg_yml_compute_values(mock_test_database: Any, data_dir: str, tm
     shadowregs_load = SR.ShadowRegisters.load_from_config(
         cfg, ShadowregsOperator(FamilyRevision.load_from_config(cfg), probe)
     )
-    shadowregs_load.set_all_registers(verify=True)
+    shadowregs_load.write_all(verify=True)
     # VAlue with updated CRC RESERVED field and DEV TEST BIT
-    assert shadowregs_load.get_register("REG1") == 0x92345656.to_bytes(4, Endianness.BIG.value)
+    assert _read_reg(shadowregs_load, "REG1") == 0x92345656.to_bytes(4, Endianness.BIG.value)
     # Stored just usable part
-    assert shadowregs_load.get_register("REG2") == 0x4321.to_bytes(2, Endianness.BIG.value)
-    assert shadowregs_load.get_register("REG_INVERTED_AP", force=True) == 0x6DCBA9A9.to_bytes(
+    assert _read_reg(shadowregs_load, "REG2") == 0x4321.to_bytes(2, Endianness.BIG.value)
+    assert _read_reg(shadowregs_load, "REG_INVERTED_AP", force=True) == 0x6DCBA9A9.to_bytes(
         4, Endianness.BIG.value
     )
-    assert shadowregs_load.get_register("REG_BIG") == test_val
-    assert shadowregs_load.get_register("REG_BIG_REV") == test_val
+    assert _read_reg(shadowregs_load, "REG_BIG") == test_val
+    assert _read_reg(shadowregs_load, "REG_BIG_REV") == test_val
 
 
 def test_shadowreg_write_loaded_group_sub_registers() -> None:
@@ -369,6 +396,24 @@ def test_shadowreg_write_loaded_group_sub_registers() -> None:
 
     writes = [(call.args[0], call.args[1]) for call in operator.write_fuse.call_args_list]
     assert writes == list(zip(range(88, 100), values))
+
+
+def test_shadowreg_deprecated_api(mock_test_database: Any) -> None:
+    """Test that deprecated Shadow Registers methods still work and emit DeprecationWarning.
+
+    :param mock_test_database: Mocked test database fixture for testing.
+    """
+    shadowregs = get_shadow_registers(FamilyRevision("dev2"))
+    with pytest.deprecated_call():
+        shadowregs.set_register("REG1", 0x12345678)
+    with pytest.deprecated_call():
+        assert shadowregs.get_register("REG1") == 0x12345678.to_bytes(4, Endianness.BIG.value)
+    with pytest.deprecated_call():
+        shadowregs.set_all_registers()
+    with pytest.deprecated_call():
+        shadowregs.set_loaded_registers()
+    with pytest.deprecated_call():
+        shadowregs.reload_registers()
 
 
 def test_shadowreg_yml_corrupted(mock_test_database: Any, data_dir: str) -> None:
@@ -411,19 +456,19 @@ def test_shadowreg_yml_invalid_computed(mock_test_database: Any, tmpdir: Any) ->
     for i in range(32):
         test_val[i] = i
 
-    shadowregs.set_register("REG1", 0x12345678)
-    shadowregs.set_register("REG2", 0x4321)
-    shadowregs.set_register("REG_INVERTED_AP", 0xA5A5A5A5)
-    shadowregs.set_register("REG_BIG", test_val)
-    shadowregs.set_register("REG_BIG_REV", test_val)
+    _write_reg(shadowregs, "REG1", 0x12345678)
+    _write_reg(shadowregs, "REG2", 0x4321)
+    _write_reg(shadowregs, "REG_INVERTED_AP", 0xA5A5A5A5)
+    _write_reg(shadowregs, "REG_BIG", test_val)
+    _write_reg(shadowregs, "REG_BIG_REV", test_val)
 
-    assert shadowregs.get_register("REG1") == 0x12345678.to_bytes(4, Endianness.BIG.value)
-    assert shadowregs.get_register("REG2") == 0x4321.to_bytes(2, Endianness.BIG.value)
-    assert shadowregs.get_register("REG_INVERTED_AP", force=True) == 0xA5A5A5A5.to_bytes(
+    assert _read_reg(shadowregs, "REG1") == 0x12345678.to_bytes(4, Endianness.BIG.value)
+    assert _read_reg(shadowregs, "REG2") == 0x4321.to_bytes(2, Endianness.BIG.value)
+    assert _read_reg(shadowregs, "REG_INVERTED_AP", force=True) == 0xA5A5A5A5.to_bytes(
         4, Endianness.BIG.value
     )
-    assert shadowregs.get_register("REG_BIG") == test_val
-    assert shadowregs.get_register("REG_BIG_REV") == test_val
+    assert _read_reg(shadowregs, "REG_BIG") == test_val
+    assert _read_reg(shadowregs, "REG_BIG_REV") == test_val
 
     cfg = shadowregs.get_config()
 
@@ -472,7 +517,7 @@ def test_shadow_register_invalid_flush_hook(mock_test_database: Any) -> None:
     shadowregs = get_shadow_registers(FamilyRevision("dev2", "rev_test_invalid_flush_func"))
 
     with pytest.raises(SPSDKError):
-        shadowregs.set_register("REG1", 0x12345678)
+        _write_reg(shadowregs, "REG1", 0x12345678)
 
 
 def test_shadow_register_family_with_no_fuses() -> None:
@@ -612,10 +657,10 @@ def test_rkth_order(family: str, rkth0: str, rkth7: str, data_dir: str) -> None:
     sr = SR.ShadowRegisters.load_from_config(cfg, operator)
     assert isinstance(sr.fuse_operator, ShadowregsOperator)
     sr.fuse_operator.write_address_offset = 0
-    sr.set_all_registers()
+    sr.write_all()
 
     # validate expected results
-    assert sr.get_register(rkth0) == b"\x13\x12\x11\x10"
-    assert sr.get_register(rkth7) == b"\x2f\x2e\x2d\x2c"
+    assert _read_reg(sr, rkth0) == b"\x13\x12\x11\x10"
+    assert _read_reg(sr, rkth7) == b"\x2f\x2e\x2d\x2c"
     rkth = sr.registers.find_reg("RKTH").get_bytes_value()
     assert rkth[:4] == b"\x10\x11\x12\x13"

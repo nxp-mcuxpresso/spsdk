@@ -90,7 +90,7 @@ class CmdWriteData(CmdBase):
             raise SPSDKError("Incorrect number of bytes")
         if ops not in WriteDataOpsEnum:
             raise SPSDKError("Incorrect type of operation")
-        super().__init__(((int(ops.tag) & 0x3) << 3) | (numbytes & 0x7))
+        super().__init__(((ops & 0x3) << 3) | (numbytes & 0x7))
         self._data: list[list[int]] = []
         if data is not None:
             assert isinstance(data, (list, tuple))
@@ -141,7 +141,7 @@ class CmdWriteData(CmdBase):
         if value not in WriteDataOpsEnum:
             raise SPSDKValueError("Value not defined")
         self._header.param &= ~(0x3 << 3)
-        self._header.param |= int(value.tag) << 3
+        self._header.param |= value << 3
 
     def __repr__(self) -> str:
         """Return string representation of WriteData command.
@@ -266,7 +266,7 @@ class CmdWriteData(CmdBase):
         :param data: Binary data to be parsed into command object.
         :return: Parsed WriteData command instance.
         """
-        header = CmdHeader.parse(data, required_tag=CmdTag.WRT_DAT.tag)
+        header = CmdHeader.parse(data, required_tag=CmdTag.WRT_DAT)
         obj = cls(header.param & 0x7, WriteDataOpsEnum.from_tag((header.param >> 3) & 0x3))
         index = header.size
         while index < header.length:

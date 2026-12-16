@@ -55,7 +55,7 @@ def lpcprog_update_crp(binary: str, crp: str, output: str) -> None:
     """Update CRP value in binary image."""
     bin_data = load_binary(binary)
     crp_level = LPCProgCRPLevels.from_label(crp)
-    new_data = lpcprog_update_crp_value(bin_data, crp_level.tag)
+    new_data = lpcprog_update_crp_value(bin_data, crp_level)
     write_file(new_data, output, mode="wb")
     click.echo(f"Success. Updated CRP in binary image: {get_printable_path(output)}")
 

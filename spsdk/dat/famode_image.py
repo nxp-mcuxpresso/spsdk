@@ -15,12 +15,14 @@ and operations of FA mode certificate images.
 import logging
 import os
 import struct
+import tempfile
+from collections.abc import Iterator
+from contextlib import contextmanager
 from inspect import isclass
 from typing import Any
 
 from typing_extensions import Self
 
-import spsdk
 from spsdk.exceptions import SPSDKError
 from spsdk.image.mbi import mbi_mixin
 from spsdk.image.mbi.mbi import MasterBootImage
@@ -93,9 +95,9 @@ class FaModeImage(FeatureBaseClass):
         :param config: Feature configuration to be validated.
         :raises SPSDKError: In case of invalid configuration.
         """
-        mbi_config = cls._modify_input_config(config)
-        mbi_cls = MasterBootImage.get_mbi_class(mbi_config)
-        mbi_cls.pre_check_config(config=mbi_config)
+        with cls._modified_input_config(config) as mbi_config:
+            mbi_cls = MasterBootImage.get_mbi_class(mbi_config)
+            mbi_cls.pre_check_config(config=mbi_config)
 
     @classmethod
     def get_validation_schemas_from_cfg(cls, config: Config) -> list[dict[str, Any]]:
@@ -263,15 +265,20 @@ class FaModeImage(FeatureBaseClass):
         return ret
 
     @classmethod
-    def _modify_input_config(cls, config: Config) -> Config:
+    @contextmanager
+    def _modified_input_config(cls, config: Config) -> Iterator[Config]:
+        # pylint: disable=missing-yield-doc
         """Modify the input config to fit for FA Mode Image simplification against MBI.
 
         The method updates configuration defaults from database, generates FA mode data block
         with SOCC and SRK set values, writes it to a temporary file, and updates the input
-        image file path in configuration.
+        image file path in configuration. The file is private to every call, so parallel
+        exports (threads, processes or CI jobs sharing the user directories) cannot overwrite
+        the data of each other, and it is removed when the context is left.
 
         :param config: Input configuration to be modified.
-        :return: Modified configuration with FA mode specific settings and generated data file.
+        :return: Iterator for context manager usage, providing the modified configuration with
+            FA mode specific settings and generated data file.
         """
         family = FamilyRevision.load_from_config(config)
         db = get_db(family)
@@ -289,11 +296,18 @@ class FaModeImage(FeatureBaseClass):
         socc = db.get_int(DatabaseManager.DAT, "socc")
         srk_set = 2 if "nxp" in config["outputImageAuthenticationType"] else 1
         data = struct.pack(cls.FAMODE_DATA_FORMAT, socc, srk_set, bytes(56))
-        filename = os.path.join(spsdk.SPSDK_PLATFORM_DIRS.user_runtime_dir, "famode_data.bin")
-        logger.debug(f"FAMode data binary path: {filename}")
-        write_file(data, filename, "wb")
-        config["inputImageFile"] = filename
-        return config
+        # A private temporary directory is used, the user runtime dir is not available on all
+        # systems (e.g. Linux without XDG_RUNTIME_DIR set) and the user cache dir is shared
+        with tempfile.TemporaryDirectory(prefix="spsdk_famode_") as tmp_dir:
+            filename = os.path.join(tmp_dir, "famode_data.bin")
+            logger.debug(f"FAMode data binary path: {filename}")
+            write_file(data, filename, "wb")
+            config["inputImageFile"] = filename
+            try:
+                yield config
+            finally:
+                # The generated file is removed with the directory, do not leave a stale reference
+                config.pop("inputImageFile", None)
 
     def check_famode_data(self) -> None:  # TODO Make a verifier
         """Check if the data are in FA mode format.
@@ -329,16 +343,16 @@ class FaModeImage(FeatureBaseClass):
         :param config: Configuration dictionary containing family, revision, and authentication settings.
         :return: Initialized FAMode feature object with configured family and image.
         """
-        modified_cfg = cls._modify_input_config(config=config)
-        family = FamilyRevision.load_from_config(modified_cfg)
-        famode_mbi_class = cls.get_famode_classes(family)[
-            cls.get_real_class_name(
-                family, modified_cfg.get_str("outputImageAuthenticationType", "signed")
-            )
-        ](family=family)
+        with cls._modified_input_config(config=config) as modified_cfg:
+            family = FamilyRevision.load_from_config(modified_cfg)
+            famode_mbi_class = cls.get_famode_classes(family)[
+                cls.get_real_class_name(
+                    family, modified_cfg.get_str("outputImageAuthenticationType", "signed")
+                )
+            ](family=family)
 
-        for base in famode_mbi_class._get_mixins():
-            base.mix_load_from_config(famode_mbi_class, modified_cfg)  # type: ignore
+            for base in famode_mbi_class._get_mixins():
+                base.mix_load_from_config(famode_mbi_class, modified_cfg)  # type: ignore
 
         return cls(family=family, image=famode_mbi_class)
 

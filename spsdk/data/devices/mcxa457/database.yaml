@@ -242,7 +242,7 @@ features:
   # ======== DICE configuration ========
   dice:
     buffer_address: 0x20028000
-    buffer_size: 0x1000
+    buffer_size: 0x4000 # Fits both the ECDSA and the hybrid (ECDSA + ML-DSA-87) Prove Genuinity response
     rkth_length: 64
     rkth_truncated_length: 48
 

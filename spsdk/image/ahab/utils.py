@@ -550,7 +550,7 @@ def ahab_fix_signature_block_version(
         """
 
         VERSION: list[int] = [0]  # noqa: RUF012
-        TAG = AHABTags.SIGNATURE_BLOCK.tag
+        TAG = AHABTags.SIGNATURE_BLOCK
 
     logger.info("Trying to find signature blocks version 0 on every 0x10 bytes")
     for offset in range(0, len(data), 0x10):

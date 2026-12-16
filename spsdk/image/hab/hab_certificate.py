@@ -34,7 +34,7 @@ class HabCertificate(BaseClass):
         :param version: HAB version in format 0xMN where M is major and N is minor version,
             defaults to 0x40 (4.0).
         """
-        self._header = Header(tag=SegmentTag.CRT.tag, param=version)
+        self._header = Header(tag=SegmentTag.CRT, param=version)
         self.cert = certificate
         self._header.length = self.size
 
@@ -103,5 +103,5 @@ class HabCertificate(BaseClass):
         :raises ValueError: If the data doesn't contain a valid HAB certificate structure
         :return: New HabCertificate instance created from the provided data
         """
-        header = Header.parse(data, SegmentTag.CRT.tag)
+        header = Header.parse(data, SegmentTag.CRT)
         return cls(Certificate.parse(data[Header.SIZE : header.length]), header.param)

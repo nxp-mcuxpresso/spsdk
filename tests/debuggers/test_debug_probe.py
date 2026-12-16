@@ -532,6 +532,125 @@ def test_dbgmlbx_ap_shared_with_mem_ap_default_false_raises_generic_error() -> N
         probe.dbgmlbx_reg_read(0)
 
 
+class DummyApAccessProbe(DummyCoreSightProbe):
+    """Dummy probe recording AP register accesses and simulating DP sticky error flags."""
+
+    def __init__(
+        self,
+        options: dict | None = None,
+        *,
+        ap_values: dict[int, int] | None = None,
+        ctrl_stat_errors: int = 0,
+    ) -> None:
+        """Initialize dummy probe with simulated AP register values and sticky error flags."""
+        super().__init__("dummy", options)
+        self.ap_values = ap_values or {}
+        self.ctrl_stat_errors = ctrl_stat_errors
+        self.ap_reads: list[int] = []
+
+    def coresight_reg_read(self, access_port: bool = True, addr: int = 0) -> int:
+        """Record AP register reads and report the simulated DP sticky error flags."""
+        if not access_port and addr == self.DP_CTRL_STAT_REG:
+            return self.CSYSPWRUPACK | self.CDBGPWRUPACK | self.ctrl_stat_errors
+        if access_port:
+            self.ap_reads.append(addr)
+            return self.ap_values.get(addr, 0)
+        return 0
+
+    @property
+    def ap_writes(self) -> list[int]:
+        """Get addresses of all AP register writes."""
+        return [addr for access_port, addr, _ in self.writes if access_port]
+
+
+@pytest.mark.parametrize(
+    "family, adi_version, csw, tar, drw",
+    [
+        # ADIv5: the MEM-AP is selected by the APSEL index (AP0)
+        ("lpc55s69", 5, 0x0000, 0x0004, 0x000C),
+        # ADIv6: MEM-AP in the AP block 0x2000, registers in the APv2 register bank (0xD00)
+        ("mimxrtl3450", 6, 0x2D00, 0x2D04, 0x2D0C),
+    ],
+)
+def test_mem_block_transfers_use_mem_ap_register_bank(
+    family: str, adi_version: int, csw: int, tar: int, drw: int
+) -> None:
+    """Test block memory transfers access the CSW, TAR and DRW registers of the MEM-AP.
+
+    On ADIv6 (mimxrtl3450, SPSDK-7405) the ADIv5 offsets 0x2000, 0x2004 and 0x200C used before
+    are outside the MEM-AP register bank: the read failed and the write was silently lost.
+    """
+    probe = DummyApAccessProbe({"family": family}, ap_values={drw: 0x0004_0000})
+    probe.adi_version = adi_version  # detected from DP_IDR after connect
+
+    assert probe.mem_block_read(0x0, 4) == bytes.fromhex("00000400")
+    probe.mem_block_write(0x0, bytes.fromhex("12345678"))
+
+    assert probe.ap_reads == [drw]
+    assert probe.ap_writes == [csw, tar, csw, tar, drw]
+    assert (True, drw, 0x7856_3412) in probe.writes
+
+
+@pytest.mark.parametrize("dbgmlbx_ap_ix", [0x1000, 0x1D00])
+def test_adiv6_dbgmlbx_registers_use_apv2_register_bank(dbgmlbx_ap_ix: int) -> None:
+    """Test ADIv6 debug mailbox registers are accessed in the APv2 register bank.
+
+    The DM-AP is given by its AP block base (0x1000, as in the mimxrtl3450 database and as found
+    by the ROM table walk); its APv2 register bank address (0x1D00) selects the same registers:
+    REQUEST 0x1D04, RETURN 0x1D08 and IDR 0x1DFC.
+    """
+    probe = DummyApAccessProbe(ap_values={0x1DFC: 0x002A_0000, 0x1D08: 0xA5A5_0000})
+    probe.adi_version = 6
+    probe.dbgmlbx_ap_ix = dbgmlbx_ap_ix
+
+    assert probe.dbgmlbx_reg_read(0x08) == 0xA5A5_0000
+    probe.dbgmlbx_reg_write(0x04, 0x1234)
+
+    assert probe.ap_reads == [0x1DFC, 0x1D08]
+    assert probe.ap_writes == [0x1D04]
+
+
+def test_adiv6_mem_ap_scan_uses_apv2_register_bank() -> None:
+    """Test the ADIv6 MEM-AP scan accesses all MEM-AP registers in the APv2 register bank.
+
+    The scanned MEM-AP is given by its AP block base (0x2000); its IDR (0x2DFC) as well as the
+    CSW, TAR and DRW registers (0x2D00, 0x2D04, 0x2D0C) are in the 0xD00 register bank.
+    """
+    probe = DummyApAccessProbe(
+        {"adiv6_ap_addresses": "0x2000"}, ap_values={0x2DFC: 0x0001_0001, 0x2D0C: 0xCAFE_BABE}
+    )
+    probe.adi_version = 6
+
+    assert probe.mem_reg_read(0x2000_0000) == 0xCAFE_BABE
+    assert probe.mem_ap_ix == 0x2000
+    assert probe.ap_reads[0] == 0x2DFC
+    assert set(probe.ap_reads + probe.ap_writes) == {0x2D00, 0x2D04, 0x2D0C, 0x2DFC}
+
+
+def test_mem_block_write_reports_rejected_write() -> None:
+    """Test a block write rejected by the target raises an error instead of passing silently.
+
+    MEM-AP writes are posted, so a failing write is visible only in the DP CTRL/STAT sticky
+    error flags; the flags are cleared by an ABORT write before the error is raised. The error is
+    reported as it is: the MEM-AP pinned in the database (mimxrtl3450) is kept, no AP scan is
+    started and the write is not repeated.
+    """
+    probe = DummyApAccessProbe(
+        {"family": "mimxrtl3450"},
+        ctrl_stat_errors=DP_ARM.DebugProbeCoreSightOnly.DP_CTRL_STAT_STICKYERR,
+    )
+    probe.adi_version = 6  # detected from DP_IDR after connect
+
+    with pytest.raises(DP.SPSDKDebugProbeTransferError, match="Memory write at 0x20018000 failed"):
+        probe.mem_block_write(0x2001_8000, bytes.fromhex("11223344"))
+
+    assert (False, probe.DP_ABORT_REG, 0x1F) in probe.writes
+    assert [data for ap, addr, data in probe.writes if ap and addr == 0x2D0C] == [0x4433_2211]
+    assert probe.ap_reads == []
+    assert probe.mem_ap_ix == 0x2000
+    assert probe.mem_ap_fixed_from_db is True
+
+
 def test_debug_access_status_dict_exists_on_base_probe() -> None:
     """Test debug_access_status dict exists even for a plain (non-ARM) probe."""
     probe = DummyBaseProbe("dummy")

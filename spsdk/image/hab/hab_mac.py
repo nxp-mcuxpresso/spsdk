@@ -50,7 +50,7 @@ class MAC(BaseClass):
         :param mac_len: Number of MAC bytes (default: AES128_BLK_LEN).
         :param data: Nonce and MAC bytes joined together (default: None).
         """
-        self._header = Header(tag=SegmentTag.MAC.tag, param=version)
+        self._header = Header(tag=SegmentTag.MAC, param=version)
         self.nonce_len = nonce_len
         self.mac_len = mac_len
         self._data: bytes = b"" if data is None else bytes(data)
@@ -206,7 +206,7 @@ class MAC(BaseClass):
         :param data: Binary data to be parsed into HAB MAC instance.
         :return: New HAB MAC instance created from the parsed data.
         """
-        header = Header.parse(data, SegmentTag.MAC.tag)
+        header = Header.parse(data, SegmentTag.MAC)
         _, nonce_bytes, _, mac_bytes = unpack_from(">4B", data, Header.SIZE)
         return cls(
             header.param,

@@ -74,7 +74,8 @@ features:
 
     valid_offset_minimal_alignment: 4
     extra_containers: []
-    image_hash_types: [sha384] # Supported image hash types
+    # Supported image hash types: sha256 for P-256 keys, sha384 (default) for P-384 and hybrid keys
+    image_hash_types: [sha384, sha256]
     iae_has_signed_offsets: True
     signature_algorithms:
       __replace__: true
@@ -84,10 +85,9 @@ features:
   # ======== Debug probe access section ========
   debug_probe:
     test_address: 0x2001_8000
-    # mem_ap_index is intentionally left at the default (-1) so the ADIv6 ROM
-    # walk auto-discovers the MEM-AP base address from the CoreSight ROM tables.
-    # If the auto-enumeration fails on HW, uncomment the line below to force the
-    # MEM-AP base address (0x2000 = AHB-AP CSS Cortex on this SoC):
+    # The MEM-AP (AHB-AP of the CSS Cortex-M55 boot core) is pinned by the base address of
+    # its 4 KB ADIv6 AP block, so the CoreSight ROM table enumeration is not used. SPSDK
+    # adds the APv2 register bank offset 0xD00: CSW, TAR and DRW are at 0x2D00-0x2D0C.
     mem_ap_index: 0x2000 # AHB-AP CSS cortex (ADIv6 memory-mapped AP base)
 
 
@@ -98,24 +98,30 @@ features:
   # based part and uses ARM ADIv6 (CoreSight 600 / DPv3) debug topology.
   #
   # On ADIv6 the debug mailbox AP is memory-mapped (base address) instead of a
-  # classic ADIv5 APSEL index. The SPSDK ARM base class auto-enumerates the AP
-  # base addresses from the CoreSight ROM tables, so dmbox_ap_ix is left at the
-  # default (-1 = not used for ADIv6). If auto-enumeration fails on the target,
-  # the AP base addresses can be forced from the CLI, for example:
-  #   nxpdebugmbox -i jlink -o adiv6_ap_addresses=0x2000,0xA000,0x1D00 ...
-  # where 0x1D00 is the NXP debug mailbox AP base on this SoC.
+  # classic ADIv5 APSEL index. Like the MEM-AP, the DM-AP is pinned below
+  # (dmbox_ap_ix), so the CoreSight ROM table enumeration is not used.
   dat:
+    socc: 0x52540113 # SOCC identification (SoC class used by the ROM)
     based_on_ele: True # DAT is implemented on top of the EdgeLock Enclave
     ele_cnt_version: 2 # DAT container is based on New AHAB container version 2
     sub_features: ["ele_pqc"] # Debug credential with hybrid (ECC + PQC) AHAB v2 certificate
     dat_is_using_sha256_always: True # ELE DAT uses SHA-256
-    dac_rot_type: not_available # DAC packet does not contain the ROT hash
+    used_beacons_on_ele: True # The DAT ELE implementation is using certificate and authentication beacons
+    vu_instead_fuse_version: True # The DAT ELE implementation is using Vendor usage name instead of Fuse Version
+    # DAC RoT hash is the ECC RKTH, or for hybrid keys the truncated SHA-512 of ECC RKTH + PQC RKTH
+    dac_rot_type: ecc_pqc_sha521_truncated
     auth_beacon_length: 4 # The length in bytes of authentication beacon
-    # dmbox_ap_ix is left at the default (-1). On ADIv6 the debug mailbox AP is
-    # auto-discovered by the ROM walk via its AP IDR (0x002A0000). If the
-    # auto-enumeration fails on HW, uncomment the line below to force the debug
-    # mailbox AP base address (0x1D00 = DM-AP on this SoC):
-    dmbox_ap_ix: 0x1D00 # DM-AP debug mailbox (ADIv6 memory-mapped AP base)
+    # Like the MEM-AP, the DM-AP is pinned by the base address of its 4 KB ADIv6 AP block.
+    # SPSDK adds the APv2 register bank offset 0xD00: CSW, REQUEST, RETURN and IDR are at
+    # 0x1D00, 0x1D04, 0x1D08 and 0x1DFC.
+    dmbox_ap_ix: 0x1000 # DM-AP debug mailbox (ADIv6 memory-mapped AP base)
+    command_delays: # Additional standard command delays per individual DM commands [seconds]
+      ERASE_FLASH: 0.5
+      # Right after the debug mailbox reset, the device needs about 3 s (A0) to answer
+      # DBG_AUTH_START. CSW does not indicate a pending answer and a RETURN read stalls until
+      # the answer is ready; if the debug probe aborts the stalled read, the answer is lost.
+      # So the answer is read only after this delay.
+      DBG_AUTH_START: 3.0
 
 
 
@@ -311,13 +317,22 @@ features:
   tz:
     version: v2 # TrustZone configuration version v2.0
 
+  # ======== DICE configuration ========
+  dice:
+    # Prove Genuinity buffer for the challenge and the response. The device rejects a buffer that
+    # overlaps its reserved RAM (0x2000_0000 - 0x2001_7FFF, see the reserved-regions property) or
+    # that does not fit in one RAM region.
+    buffer_address: 0x2001_8000
+    # The hybrid (ECDSA P-384 + ML-DSA-87) response has about 12 KB, the ECDSA one about 0.5 KB
+    buffer_size: 0x4000
+
   # ======== Device Hardware Security Module (HSM) section ========
   devhsm:
     sub_features: [DevHsmSB4]
     key_blob_offset: 0
     key_blob_command_position: -1
     key_wraps_version: 2
-    devbuff_wrapped_cust_mk_sk_key_size: 0x30
+    devbuff_wrapped_cust_mk_sk_key_size: 0x28
     supported_commands:
       - erase
       - load

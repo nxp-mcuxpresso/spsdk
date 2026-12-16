@@ -1,0 +1,14 @@
+# Copyright 2026 NXP
+#
+# SPDX-License-Identifier: BSD-3-Clause
+# Configuration file for YamlDiffWidget — shows the difference between
+# the auto-generated AHAB template and the Keyfactor HSM user configuration.
+template_yaml: outputs/hsm_keyfactor.yaml
+user_cfg: inputs/configs/hsm_keyfactor.yaml
+custom_command: "%! nxpimage ahab get-template -f mimx9352 -o outputs/hsm_keyfactor.yaml -s --force"
+
+comments:
+  srk_set: "Change srk_set to OEM to sign the image with OEM SRK"
+  signer: "Keyfactor Signature Provider"
+  srk_array: "Public SRK certificates only — no private keys needed here."
+  flag_ca: "Leave false unless fuses were already programmed with CA flag set."

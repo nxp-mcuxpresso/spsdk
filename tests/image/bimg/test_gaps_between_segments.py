@@ -24,7 +24,8 @@ from spsdk.utils.family import FamilyRevision
 FAMILY = FamilyRevision("mimx943")
 KEYS_DIR = Path(__file__).resolve().parents[2] / "_data" / "keys" / "ecc256"
 FCB_OFFSET = 0x400
-FCB_SIZE = 0x200
+FCB_BINARY = FCB(FAMILY, MemoryType.FLEXSPI_NOR).export()
+FCB_SIZE = len(FCB_BINARY)
 CONTAINER_SET_OFFSET = 0x1000
 SECONDARY_ALIGNMENT = 0x400
 # Data stored behind the FCB in the FCB area, like the FlexSPI NOR extension of imx-mkimage
@@ -77,7 +78,7 @@ def _create_flexspi_image(directory: str, fcb_area_tail: Optional[bytes] = None)
     if fcb_area_tail is None:
         fcb_area_tail = FCB_EXTENSION + bytes(area_size - len(FCB_EXTENSION))
     assert len(fcb_area_tail) == area_size
-    header = bytes(FCB_OFFSET) + FCB(FAMILY, MemoryType.FLEXSPI_NOR).export() + fcb_area_tail
+    header = bytes(FCB_OFFSET) + FCB_BINARY + fcb_area_tail
     assert len(header) == CONTAINER_SET_OFFSET
     primary = _create_container_set(directory)
     # The secondary container set is placed behind the primary one on the next 1 kB boundary

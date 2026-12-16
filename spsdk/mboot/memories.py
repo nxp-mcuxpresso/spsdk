@@ -281,15 +281,13 @@ class ExtMemRegion(MemoryRegion):
             self.value = None
             return
         super().__init__(0, 0)
-        self.start_address = (
-            raw_values[1] if raw_values[0] & ExtMemPropTags.START_ADDRESS.tag else None
-        )
+        self.start_address = raw_values[1] if raw_values[0] & ExtMemPropTags.START_ADDRESS else None
         self.total_size = (
-            raw_values[2] * 1024 if raw_values[0] & ExtMemPropTags.SIZE_IN_KBYTES.tag else None
+            raw_values[2] * 1024 if raw_values[0] & ExtMemPropTags.SIZE_IN_KBYTES else None
         )
-        self.page_size = raw_values[3] if raw_values[0] & ExtMemPropTags.PAGE_SIZE.tag else None
-        self.sector_size = raw_values[4] if raw_values[0] & ExtMemPropTags.SECTOR_SIZE.tag else None
-        self.block_size = raw_values[5] if raw_values[0] & ExtMemPropTags.BLOCK_SIZE.tag else None
+        self.page_size = raw_values[3] if raw_values[0] & ExtMemPropTags.PAGE_SIZE else None
+        self.sector_size = raw_values[4] if raw_values[0] & ExtMemPropTags.SECTOR_SIZE else None
+        self.block_size = raw_values[5] if raw_values[0] & ExtMemPropTags.BLOCK_SIZE else None
         self.value = raw_values[0]
 
     @property

@@ -247,13 +247,16 @@ features:
   fcb:
     mem_types:
       flexspi_nor:
-        reg_spec: ../mimx9596/fcb_flexspi_nor.json
-        reg_spec_modification: ../../common/fcb_flexspi_nor_modification.yaml
+        reg_spec: ../mimx943/fcb_xspi_nor.json
+        reg_spec_modification: ../mimx943/fcb_xspi_nor_modification.yaml
+        crc_register: checksum
+        crc_type: xor32
 
   # ======== AHAB section ========
   ahab:
     sub_features: [ahab_image, certificate_supported]
     containers_max_cnt: 3
+    oem_images_max_cnt: 16 # AHAB container v2 holds up to 16 images
     valid_offset_minimal_alignment: 0x400
     container_types: [2, 1] # Supported container types (keep order 2, 1 - this defines default 2)
     fuses_0:

@@ -306,15 +306,15 @@ class CoreResetEntry(FeatureBaseClass):
         """
         return pack(
             self.FORMAT,
-            self.core_id.tag,  # coreId
+            self.core_id,  # coreId
             0,  # reserved0[1]
-            self.cr_sanction.tag,  # crSanction
+            self.cr_sanction,  # crSanction
             int(self.pre_boot_smr_map),  # preBootSmrMap
             self.pass_reset_addr,  # passResetAddr
             int(self.alt_pre_boot_smr_map),  # altPreBootSmrMap
             self.alt_reset_addr,  # altResetAddr
             int(self.post_boot_smr_map),  # postBootSmrMap
-            self.start_option.tag,  # startOption
+            self.start_option,  # startOption
             0,
             0,
             0,

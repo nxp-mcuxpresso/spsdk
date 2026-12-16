@@ -176,6 +176,14 @@ class AHABSignHashAlgorithm(SpsdkEnum):
     )
 
 
+# Image hash algorithms supported by all AHAB container versions
+DEFAULT_IMAGE_HASH_ALGORITHMS = (
+    AHABSignHashAlgorithm.SHA256,
+    AHABSignHashAlgorithm.SHA384,
+    AHABSignHashAlgorithm.SHA512,
+)
+
+
 def get_signature_algorithm_enum(chip_config: "AhabChipConfig | None" = None) -> type[SpsdkEnum]:
     """Get signature algorithm enum, either from chip config or default.
 
@@ -622,6 +630,8 @@ class AhabChipConfig:
     :cvar image_types_mapping: Mapping of image types to their numeric identifiers.
     :cvar signature_algorithms: Enumeration for signature algorithms (may be dynamically loaded).
     :cvar hash_algorithms: Enumeration for hash algorithms (may be dynamically loaded).
+    :cvar image_hash_algorithms: Image hash algorithms supported in the Image Array Entry per
+        container version (key is the container version).
     :cvar srk_sets: Enumeration for SRK sets (may be dynamically loaded).
     :cvar containers_max_cnt: Maximum number of containers supported.
     :cvar images_max_cnt: Maximum number of images per container.
@@ -648,6 +658,9 @@ class AhabChipConfig:
 
     signature_algorithms: type[SpsdkEnum] = field(default_factory=lambda: AHABSignAlgorithm)
     hash_algorithms: type[SpsdkEnum] = field(default_factory=lambda: AHABSignHashAlgorithm)
+    image_hash_algorithms: dict[int, list[AHABSignHashAlgorithm]] = field(
+        default_factory=lambda: {version: list(DEFAULT_IMAGE_HASH_ALGORITHMS) for version in (1, 2)}
+    )
     srk_sets: type[SpsdkSoftEnum] = field(default_factory=lambda: FlagsSrkSet)
 
     containers_max_cnt: int = 3
@@ -815,6 +828,26 @@ def create_chip_config(
         fallback_enum=cast(type[SpsdkEnum], FlagsSrkSet),
     )
 
+    # Image hash algorithms per container version. Devices using AHAB in MBI and SB4 define
+    # the 'image_hash_types' list instead, which then applies to all container versions.
+    image_hash_override = (
+        db.get_list(feature, make_key("image_hash_types"))
+        if db.check_key(feature, make_key("image_hash_types"))
+        else None
+    )
+    image_hash_algorithms = {
+        version: [
+            AHABSignHashAlgorithm.from_label(label)
+            for label in image_hash_override
+            or db.get_list(
+                feature,
+                make_key(f"image_hash_algorithms_v{version}"),
+                [algo.label for algo in DEFAULT_IMAGE_HASH_ALGORITHMS],
+            )
+        ]
+        for version in (1, 2)
+    }
+
     metadata_type = AhabMetadataType.from_label(db.get_str(feature, "metadata", "scfw").upper())
 
     return AhabChipConfig(
@@ -825,6 +858,7 @@ def create_chip_config(
         image_types_mapping=image_types_mapping,
         signature_algorithms=cast(type[SpsdkEnum], signature_algorithms),
         hash_algorithms=cast(type[SpsdkEnum], hash_algorithms),
+        image_hash_algorithms=image_hash_algorithms,
         srk_sets=cast(type[SpsdkSoftEnum], srk_sets),
         containers_max_cnt=containers_max_cnt,
         images_max_cnt=images_max_cnt,

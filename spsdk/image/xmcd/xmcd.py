@@ -117,7 +117,7 @@ class XMCDHeader:
         :raises SPSDKValueError: When the specified memory type is not supported
         """
         if value not in self.supported_mem_types:
-            raise SPSDKValueError(f"Memory type {value.tag} is not supported")
+            raise SPSDKValueError(f"Memory type {value} is not supported")
         self._header_reg.find_bitfield("memoryInterface").set_value(
             MEMORY_INTERFACE_TO_VALUE[value]
         )
@@ -243,7 +243,7 @@ class XMCDHeader:
         if config_type:
             ret.add_record(
                 "Configuration block type",
-                config_type.tag == self.config_type,
+                config_type == self.config_type,
                 self.config_type.label,
             )
         else:

@@ -50,6 +50,9 @@ For example, after obtaining approval to erase an MCXA577:
     nxpdebugmbox -i pyocd dat auth -c dat_config.yaml --no-exit
     nxpdebugmbox -i pyocd --no-reset cmd -f mcxa577 erase
 
+The ``-i pyocd`` interface requires the ``spsdk-pyocd`` plugin
+(``pip install spsdk-pyocd``), which is not installed with SPSDK since version 3.13.0.
+
 The same session-preservation options apply to ``cmd ispmode`` and ``cmd famode``
 when those operations require authentication. Each operation has its own
 permission and lifecycle requirements; fault analysis can permanently change

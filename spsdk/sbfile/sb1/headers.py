@@ -392,7 +392,7 @@ class SectionHeaderItemV1(BaseClass):
 
         :return: Integer value representing the section flags.
         """
-        return self._flags.tag
+        return self._flags
 
     @property
     def bootable(self) -> bool:
@@ -400,7 +400,7 @@ class SectionHeaderItemV1(BaseClass):
 
         :return: True if section has bootable flag set, False otherwise.
         """
-        return self.flags & SecureBootFlagsV1.ROM_SECTION_BOOTABLE.tag != 0
+        return self.flags & SecureBootFlagsV1.ROM_SECTION_BOOTABLE != 0
 
     @property
     def size(self) -> int:
@@ -492,7 +492,7 @@ class BootSectionHeaderV1(CmdTag):
         self.header.address = section_id
         self.header.flags = 0
         self.header.data = (
-            flags.tag  # not sure here, it seems flags are duplicates as 32-bit integer too???
+            flags  # not sure here, it seems flags are duplicates as 32-bit integer too???
         )
 
     @property
@@ -561,7 +561,7 @@ class BootSectionHeaderV1(CmdTag):
 
         :return: True if the section has the bootable flag set, False otherwise.
         """
-        return self.flags.tag & SecureBootFlagsV1.ROM_SECTION_BOOTABLE.tag != 0
+        return self.flags & SecureBootFlagsV1.ROM_SECTION_BOOTABLE != 0
 
     @classmethod
     def parse(cls, data: bytes) -> Self:

@@ -114,7 +114,7 @@ def test_secondary_table_roundtrip(
     assert segment.export() == data
     value = segment.create_config(str(tmp_path))
     if any(reserved):
-        assert value == "segment_secondary_image_table.bin"
+        assert isinstance(value, str) and value == "segment_secondary_image_table.bin"
         value = str(tmp_path / value)
     config = Config({"family": "mimxrt2660", "memory_type": "sd", "secondary_image_table": value})
     config.check(BootableImage.get_validation_schemas(FamilyRevision("mimxrt2660"), MemoryType.SD))

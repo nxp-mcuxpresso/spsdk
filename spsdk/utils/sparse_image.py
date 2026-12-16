@@ -16,6 +16,7 @@ https://android.googlesource.com/platform/system/core/+/master/libsparse/sparse_
 
 import logging
 import struct
+from bisect import bisect_right
 from contextlib import ExitStack
 from dataclasses import dataclass, field
 from enum import IntEnum
@@ -913,21 +914,8 @@ class SparseImageReader:
         :param offset: Offset in the output binary image.
         :return: Index of the chunk containing this offset.
         """
-        left, right = 0, len(self.chunk_index) - 1
-
-        while left <= right:
-            mid = (left + right) // 2
-            entry = self.chunk_index[mid]
-
-            if offset < entry.output_offset:
-                right = mid - 1
-            elif offset >= entry.output_offset + entry.output_size:
-                left = mid + 1
-            else:
-                return mid
-
-        # If not found, return the next chunk
-        return left
+        chunk_end_offsets = [entry.output_offset + entry.output_size for entry in self.chunk_index]
+        return bisect_right(chunk_end_offsets, offset)
 
     def _read_chunk_data(self, entry: "ChunkIndexEntry", offset_in_chunk: int, size: int) -> bytes:
         """Read data from a specific chunk.

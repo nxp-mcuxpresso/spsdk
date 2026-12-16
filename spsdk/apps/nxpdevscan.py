@@ -53,13 +53,23 @@ def _fill_usb_table(table: "pt.PrettyTable", devices: Sequence[_AnyDevice]) -> N
     :param table: PrettyTable instance to fill.
     :param devices: Sequence of USBDeviceDescription objects.
     """
-    table.field_names = ["VID", "PID", "Product", "Name", "Path", "Path Hash", "Serial"]
+    table.field_names = [
+        "VID",
+        "PID",
+        "Transport",
+        "Product",
+        "Name",
+        "Path",
+        "Path Hash",
+        "Serial",
+    ]
     for dev in devices:
         assert isinstance(dev, USBDeviceDescription)
         table.add_row(
             [
                 f"0x{dev.vid:04x}",
                 f"0x{dev.pid:04x}",
+                dev.transport,
                 dev.product_string or "N/A",
                 dev.name or "N/A",
                 dev.path,

@@ -528,7 +528,7 @@ class MasterBootImage(FeatureBaseClass):
         target = None
         mbi_cls_type = None
         for cls_info in mbi_classes.values():
-            if cls_info[0].IMAGE_TYPE.tag == image_type:
+            if cls_info[0].IMAGE_TYPE == image_type:
                 mbi_cls_type = cls_info[0]
                 target = cls_info[1]
                 authentication = cls_info[2]

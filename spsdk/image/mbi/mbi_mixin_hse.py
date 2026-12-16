@@ -617,10 +617,10 @@ class Mbi_MixinHseIvt(Mbi_Mixin):
         """
         ivt = Ivt.parse(data)
         if ivt.is_signed:
-            return MbiImageTypeEnum.SIGNED_XIP_IMAGE.tag
+            return MbiImageTypeEnum.SIGNED_XIP_IMAGE
         if ivt.is_smr:
-            return MbiImageTypeEnum.SMR_IMAGE.tag
-        return MbiImageTypeEnum.PLAIN_IMAGE.tag
+            return MbiImageTypeEnum.SMR_IMAGE
+        return MbiImageTypeEnum.PLAIN_IMAGE
 
 
 class AppBootHeader:
@@ -704,7 +704,7 @@ class AppBootHeader:
             0,  # reserved
             self.start_address,
             self.app_size,
-            self.core_id.tag,
+            self.core_id,
             *([0] * 11),  # reserved
         )
         return extend_block(header, self.ALIGNMENT)
@@ -965,7 +965,7 @@ class Mbi_ExportMixinHseApp(Mbi_ExportMixin):
             ret.add_image(
                 BinaryImage(
                     name="Lifecycle",
-                    binary=self.lifecycle.tag.to_bytes(  # type: ignore
+                    binary=self.lifecycle.to_bytes(  # type: ignore
                         Mbi_MixinHseLifecycle.LC_VALUE_LENGTH, Endianness.LITTLE.value
                     ),
                     offset=lc_offset,

@@ -8,6 +8,7 @@ comments:
   revision: "IMPORTANT! B0 revision has different container format than A1"
   srk_set: "Define set is used to authenticate the container"
   srk_table: "All attributes related to the signing"
+  check_all_signatures: "Keep the default fuse policy for this container"
   atf: "Define path to the ARM Trusted Firmware"
   uboot: "Define path to the U-Boot binary file"
   tee: "Define path to the TEE (Trusted Execution Environment)"

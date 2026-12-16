@@ -7,18 +7,24 @@
 """Tests for spsdk/dice/utils.py covering key utility functions."""
 
 import logging
+import os
 
 import pytest
 from cryptography.hazmat.primitives.asymmetric import ec
 
+from spsdk.crypto.dilithium import IS_DILITHIUM_SUPPORTED
+from spsdk.crypto.keys import EccCurve, PrivateKeyEcc, PrivateKeyMLDSA, PublicKey, SPSDKEncoding
+from spsdk.dice.data_container import DataEntry, PayloadType, TPDataContainer
 from spsdk.dice.exceptions import SPSDKDICEError
 from spsdk.dice.utils import (
     HADDiff,
+    ProveGenuinity,
     get_supported_devices,
     get_x509_name,
     reconstruct_ecc_key,
     serialize_ecc_key,
 )
+from spsdk.exceptions import SPSDKError
 from spsdk.utils.family import FamilyRevision
 
 logger = logging.getLogger(__name__)
@@ -250,3 +256,73 @@ def test_haddiff_critical_only_flag(dice_family: FamilyRevision) -> None:
     critical_diffs = diff.get_diff(data_a, bytes(data_b), critical_only=True)
     # critical subset must be <= all diffs
     assert len(critical_diffs) <= len(all_diffs)
+
+
+# ---------------------------------------------------------------------------
+# ProveGenuinity.create_cert
+# ---------------------------------------------------------------------------
+
+
+def _create_pg_response(*device_keys: PublicKey) -> bytes:
+    """Create a Prove Genuinity response containing the given device public keys."""
+    cert_container = TPDataContainer()
+    for device_key in device_keys:
+        cert_container.add_entry(
+            DataEntry(
+                payload=device_key.export(SPSDKEncoding.NXP),
+                payload_type=PayloadType.NXP_DIE_ID_AUTH_PUK.tag,
+            )
+        )
+    response = TPDataContainer()
+    response.add_entry(
+        DataEntry(
+            payload=cert_container.export(), payload_type=PayloadType.NXP_DIE_ID_AUTH_CERT.tag
+        )
+    )
+    return response.export()
+
+
+@pytest.mark.skipif(not IS_DILITHIUM_SUPPORTED, reason="spsdk-pqc not installed")
+def test_create_cert_legacy_mldsa_ca_key_without_public_portion(
+    tests_root_dir: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """create_cert must sign with a legacy ML-DSA-87 CA key stored without the public portion."""
+    from cryptography import x509
+
+    full_ca_key = PrivateKeyMLDSA.load(
+        os.path.join(tests_root_dir, "_data", "keys", "mldsa87", "srk0_mldsa87.pem")
+    )
+    ca_public_key = full_ca_key.get_public_key()
+    ca_private_data = full_ca_key.export(encoding=SPSDKEncoding.NXP)[
+        : -len(ca_public_key.public_numbers)
+    ]
+    device_key = PrivateKeyMLDSA.generate_key(level=5).get_public_key()
+    response = _create_pg_response(
+        PrivateKeyEcc.generate_key(EccCurve.SECP384R1).get_public_key(), device_key
+    )
+
+    cert_data = ProveGenuinity.create_cert(
+        response=response,
+        ca_prk=ca_private_data,
+        ca_puk=ca_public_key.export(SPSDKEncoding.PEM),
+        ca_name="Test CA",
+    )
+
+    cert = x509.load_der_x509_certificate(cert_data)
+    assert device_key.export(SPSDKEncoding.DER) in cert.tbs_certificate_bytes
+    assert ca_public_key.verify_signature(
+        cert.signature, cert.tbs_certificate_bytes, prehashed=True
+    )
+    assert capsys.readouterr().out == ""
+
+
+def test_create_cert_no_key_match_error_hides_ca_private_key() -> None:
+    """create_cert error about missing key type match must not contain the CA private key."""
+    ca_key = PrivateKeyEcc.generate_key(EccCurve.SECP384R1)
+    response = _create_pg_response(PrivateKeyMLDSA.generate_key(level=5).get_public_key())
+
+    with pytest.raises(SPSDKError) as exc_info:
+        ProveGenuinity.create_cert(response=response, ca_prk=ca_key.export())
+
+    assert repr(ca_key) in str(exc_info.value)
+    assert hex(ca_key.d) not in str(exc_info.value)

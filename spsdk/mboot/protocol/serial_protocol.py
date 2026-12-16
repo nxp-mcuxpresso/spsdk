@@ -228,7 +228,7 @@ class MbootSerialProtocol(MbootProtocolBase):
 
         :raises SPSDKError: If frame transmission fails.
         """
-        ack_frame = struct.pack("<BB", self.FRAME_START_BYTE, FPType.ACK.tag)
+        ack_frame = struct.pack("<BB", self.FRAME_START_BYTE, FPType.ACK)
         self._send_frame(ack_frame, wait_for_ack=False)
 
     def _send_frame(self, frame: bytes, wait_for_ack: bool = True) -> None:
@@ -251,11 +251,11 @@ class MbootSerialProtocol(MbootProtocolBase):
         :param frame_type: Type of frame to create, determines frame tag value.
         :return: Complete frame bytes ready for transmission.
         """
-        crc = self._calc_frame_crc(data, frame_type.tag)
+        crc = self._calc_frame_crc(data, frame_type)
         frame = struct.pack(
             f"<BBHH{len(data)}B",
             self.FRAME_START_BYTE,
-            frame_type.tag,
+            frame_type,
             len(data),
             crc,
             *data,
@@ -337,7 +337,7 @@ class MbootSerialProtocol(MbootProtocolBase):
                 frame_type = header
             if frame_type != expected_frame_type:
                 raise McuBootConnectionError(
-                    f"received invalid ACK '{frame_type:#X}' expected '{expected_frame_type.tag:#X}'"
+                    f"received invalid ACK '{frame_type:#X}' expected '{expected_frame_type:#X}'"
                 )
         return header, frame_type
 
@@ -356,7 +356,7 @@ class MbootSerialProtocol(MbootProtocolBase):
         :raises McuBootConnectionError: If crc does not match
         """
         with self.ping_timeout(timeout=max(self.PING_TIMEOUT_MS, self.device.timeout // 10)):
-            ping = struct.pack("<BB", self.FRAME_START_BYTE, FPType.PING.tag)
+            ping = struct.pack("<BB", self.FRAME_START_BYTE, FPType.PING)
 
             self._send_frame(ping, wait_for_ack=False)
 

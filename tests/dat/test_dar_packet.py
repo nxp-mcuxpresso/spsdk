@@ -14,15 +14,19 @@ import os
 
 import pytest
 
+from spsdk.crypto.hash import EnumHashAlgorithm, get_hash
 from spsdk.crypto.signature_provider import PlainFileSP
 from spsdk.dat.dac_packet import DebugAuthenticationChallenge as DAC
-from spsdk.dat.dar_packet import DebugAuthenticateResponse
+from spsdk.dat.dar_packet import (
+    DebugAuthenticateResponse,
+    DebugAuthenticateResponseEdgelockEnclaveV2,
+)
 from spsdk.dat.debug_credential import DebugCredentialCertificate as DC
-from spsdk.dat.debug_credential import ProtocolVersion
+from spsdk.dat.debug_credential import DebugCredentialEdgeLockEnclaveV2, ProtocolVersion
 from spsdk.exceptions import SPSDKError
 from spsdk.utils.config import Config
 from spsdk.utils.family import FamilyRevision
-from spsdk.utils.misc import load_binary, use_working_directory
+from spsdk.utils.misc import load_binary, use_working_directory, write_file
 
 
 @pytest.mark.parametrize(
@@ -182,3 +186,64 @@ def test_dar_packet_no_signature_provider(data_dir: str) -> None:
         dar.sign_provider = None
         with pytest.raises(SPSDKError, match="Signature provider is not set"):
             dar.export()
+
+
+def test_dar_packet_mimxrtl3450_hybrid(data_dir: str, tmpdir: str) -> None:
+    """Test DAR of mimxrtl3450 with hybrid (ECC P-384 + ML-DSA-87) keys against the ROM DAC.
+
+    The DAC from the ROM carries the mimxrtl3450 SOCC and, for hybrid keys, the RoT hash
+    computed as SHA-512 of the ECC and PQC root key table hashes truncated to the DAC hash
+    length. The DAR must pass the verification, detect a wrong RoT hash and carry the
+    authentication beacon.
+
+    :param data_dir: Directory path containing test data files.
+    :param tmpdir: Temporary directory for the exported debug credential.
+    """
+    family = FamilyRevision("mimxrtl3450")
+    with use_working_directory(data_dir):
+        dc = DebugCredentialEdgeLockEnclaveV2.load_from_config_or_binary(
+            "dc_mimxrtl3450_hybrid.yaml", family=family
+        )
+        dc_path = os.path.join(tmpdir, "dc_mimxrtl3450.bin")
+        write_file(dc.export(), dc_path, mode="wb")
+        config = Config(
+            {
+                "family": family.name,
+                "srk_set": "oem",
+                "used_srk_id": 0,
+                "signer": "../../_data/keys/ecc384/dck_ecc384.pem",
+                "signer_#2": "../../_data/keys/mldsa87/srk1_mldsa87_native.pem",
+                "srk_table": {
+                    "srk_array": [f"../../_data/keys/ecc384/srk{i}_ecc384.pub" for i in range(4)],
+                    "srk_table_#2": {
+                        "srk_array": [
+                            f"../../_data/keys/mldsa87/srk{i}_mldsa87_native.pub" for i in range(4)
+                        ]
+                    },
+                },
+                "certificate": dc_path,
+                "beacon": 0x1234,
+            }
+        )
+        dac = DAC(
+            family=family,
+            version=ProtocolVersion("2.0"),
+            socc=0x5254_0113,
+            uuid=bytes(16),
+            rotid_rkh_revocation=0,
+            rotid_rkth_hash=bytes(32),
+            cc_soc_pinned=0,
+            cc_soc_default=0,
+            cc_vu=0,
+            challenge=bytes(range(32)),
+        )
+        dar = DebugAuthenticateResponseEdgelockEnclaveV2.load_from_config(config, dac=dac)
+
+    rkth = dar.sign_message.get_srk_hash(0)[:48] + dar.sign_message.get_srk_hash(1)[:48]
+    dac.rotid_rkth_hash = get_hash(rkth, EnumHashAlgorithm.SHA512)[:32]
+    verifier = dar.verify()
+    assert not verifier.has_errors, verifier.draw()
+    assert dar.auth_beacon == 0x1234
+
+    dac.rotid_rkth_hash = bytes(32)
+    assert dar.verify().has_errors

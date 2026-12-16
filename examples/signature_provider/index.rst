@@ -10,4 +10,4 @@ Signature Provider
     mimxrt595s_dat/mimxrt595s_dat
     mimxrt595s_mbi/mimxrt595s_mbi
     mcxn946_mbi/mcxn946_mbi
-
+    mimx9x_hsm/mimx9x_hsm

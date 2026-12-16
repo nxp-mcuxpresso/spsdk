@@ -1246,3 +1246,15 @@ def test_read_from_flash_hexdump_to_stdout(
     read_from_flash(FamilyRevision("mcxa255"), probe_params, mbox_params, address=0, count=16)
     captured = capsys.readouterr()
     assert "11" in captured.out
+
+
+def test_mcxa155_debug_mailbox_commands(
+    cli_runner: CliRunner, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """MCXA155 keeps the debug mailbox commands despite missing debug authentication."""
+    families: list[FamilyRevision] = []
+    monkeypatch.setattr(
+        "spsdk.apps.nxpdebugmbox.erase", lambda family, *_args: families.append(family)
+    )
+    cli_runner.invoke(main, ["cmd", "-f", "mcxa155", "erase"])
+    assert families == [FamilyRevision("mcxa155")]

@@ -171,7 +171,7 @@ def _derive_master_key(
     derivation_data += product_string.encode("ascii")
     derivation_data += srkh_classic
     derivation_data += srkh_pqc
-    derivation_data += lifecycle_state.tag.to_bytes(4, "little")
+    derivation_data += lifecycle_state.to_bytes(4, "little")
     derivation_data += bytes(12)
     derivation_data += (0x100).to_bytes(4, "big")
 
@@ -299,7 +299,7 @@ def _load_key_derivation_context(
     master_key = _derive_master_key(
         product_string, cust_mk_sk, lifecycle, supported_lifecycles, srkh, pqc_srkh
     )
-    mem_enc_key = _derive_iped_key(master_key, 0x66, instance, IpedMode.CTR.tag, instance_map)
+    mem_enc_key = _derive_iped_key(master_key, 0x66, instance, IpedMode.CTR, instance_map)
     return _KeyDerivationContext(
         device=device,
         instance=instance,
@@ -558,7 +558,7 @@ class IpedContext:
 
         :return: START register value with mode bits.
         """
-        return self.start_address | self.mode.tag
+        return self.start_address | self.mode
 
     def export(self) -> bytes:
         """Export context into the XSPI IPED register-image layout.
@@ -679,7 +679,7 @@ class IpedContext:
             "double_encrypt": double_encryption,
         }
         optional_args: dict[str, Any] = {
-            "mode": mode.tag,
+            "mode": mode,
             "use_gcm": mode == IpedMode.GCM,
             "aad": aad,
             "device": device,
@@ -1230,7 +1230,7 @@ class IpedV2(FeatureBaseClass):
                     ROM_CONFIG_REGION_SIZE,
                     ROM_CONFIG_REGION_TAG,
                     context.region_id if context.region_id is not None else index,
-                    context.mode.tag,
+                    context.mode,
                     context.start_address,
                     context.end_address,
                     context.nonce if context.nonce is not None else 0,
@@ -1702,7 +1702,7 @@ class IpedV2(FeatureBaseClass):
             derivation.master_key,
             0x65,
             derivation.instance,
-            mode.tag,
+            mode,
             derivation.instance_map,
         )
         if context_config.get("key") is not None or context_config.get("iv") is not None:

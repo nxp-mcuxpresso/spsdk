@@ -50,6 +50,7 @@ from spsdk.utils.devicedescription import (
     get_usb_device_name,
 )
 from spsdk.utils.interfaces.device.serial_device import SerialDevice
+from spsdk.utils.interfaces.device.usb_ocp_device import OcpUsbDevice, get_usb_backend
 from spsdk.utils.interfaces.protocol.protocol_base import ProtocolBase, SpsdkNoDeviceFoundError
 
 NXP_USB_DEVICE_VIDS = [
@@ -62,6 +63,11 @@ NXP_SDIO_DEVICE_PATHS = [
 ]
 
 logger = logging.getLogger(__name__)
+
+try:
+    import usb.core
+except ImportError:  # pragma: no cover - optional dependency
+    usb = None  # type: ignore[assignment]
 
 
 def search_nxp_sdio_devices() -> list[SDIODeviceDescription]:
@@ -103,7 +109,6 @@ def search_nxp_usb_devices(extend_vid_list: list | None = None) -> list[USBDevic
     sio = usbsio(loglevel=libusbsio_logger.getEffectiveLevel())
     all_usb_devices = sio.HIDAPI_Enumerate()
     nxp_usb_devices = []
-
     search_vids = NXP_USB_DEVICE_VIDS
 
     if extend_vid_list is not None:
@@ -129,12 +134,99 @@ def search_nxp_usb_devices(extend_vid_list: list | None = None) -> list[USBDevic
                     name,
                     serial,
                     usb_device["path"],
+                    transport="hid",
                 )
 
                 nxp_usb_devices.append(usb_dev)
                 break
 
+    nxp_usb_devices.extend(_search_nxp_ocp_usb_devices(search_vids))
+    nxp_usb_devices = _deduplicate_usb_devices(nxp_usb_devices)
     return nxp_usb_devices
+
+
+def _search_nxp_ocp_usb_devices(search_vids: list[int]) -> list[USBDeviceDescription]:
+    """Search USB devices exposing an OCP recovery interface (class EF/08/01)."""
+    if usb is None:
+        return []
+    devices: list[USBDeviceDescription] = []
+    try:
+        backend = get_usb_backend()
+        find_args: dict[str, Any] = {"find_all": True}
+        if backend is not None:
+            find_args["backend"] = backend
+        usb_devices = usb.core.find(**find_args) or []
+    except Exception as exc:  # pragma: no cover - backend availability is environment specific
+        logger.debug(f"Unable to enumerate OCP USB devices via pyusb: {exc}")
+        return []
+    for usb_device in usb_devices:
+        vid = getattr(usb_device, "idVendor", None)
+        pid = getattr(usb_device, "idProduct", None)
+        if vid is None or pid is None or vid not in search_vids:
+            continue
+        if not _has_ocp_recovery_interface(usb_device):
+            continue
+        bus = int(getattr(usb_device, "bus", 0) or 0)
+        address = int(getattr(usb_device, "address", 0) or 0)
+        path = f"usb:{bus:03d}:{address:03d}"
+        name = " | ".join(get_usb_device_name(vid, pid, None))
+        try:
+            product = str(getattr(usb_device, "product", "") or "")
+        except Exception:
+            product = ""
+        try:
+            manufacturer = str(getattr(usb_device, "manufacturer", "") or "")
+        except Exception:
+            manufacturer = ""
+        try:
+            serial_number = str(getattr(usb_device, "serial_number", "") or "")
+        except Exception:
+            serial_number = ""
+        devices.append(
+            USBDeviceDescription(
+                vid=vid,
+                pid=pid,
+                path=path,
+                product_string=product,
+                manufacturer_string=manufacturer,
+                name=name,
+                serial=serial_number,
+                original_path=path,
+                transport="ocp",
+            )
+        )
+    return devices
+
+
+def _has_ocp_recovery_interface(usb_device: Any) -> bool:
+    """Return True if any USB interface advertises OCP recovery class signature."""
+    for configuration in usb_device:
+        for interface in configuration:
+            if (
+                int(getattr(interface, "bInterfaceClass", -1)) == OcpUsbDevice.OCP_INTERFACE_CLASS
+                and int(getattr(interface, "bInterfaceSubClass", -1))
+                == OcpUsbDevice.OCP_INTERFACE_SUBCLASS
+                and int(getattr(interface, "bInterfaceProtocol", -1))
+                == OcpUsbDevice.OCP_INTERFACE_PROTOCOL
+            ):
+                return True
+    return False
+
+
+def _deduplicate_usb_devices(devices: list[USBDeviceDescription]) -> list[USBDeviceDescription]:
+    """Deduplicate USB device descriptions while preserving order."""
+    unique_devices: list[USBDeviceDescription] = []
+    seen: set[tuple[int, int, str, str]] = set()
+    for dev in devices:
+        if not dev.path:
+            unique_devices.append(dev)
+            continue
+        key = (dev.vid, dev.pid, dev.path, dev.transport)
+        if key in seen:
+            continue
+        seen.add(key)
+        unique_devices.append(dev)
+    return unique_devices
 
 
 def search_uuu_usb_devices() -> list[UUUDeviceDescription]:

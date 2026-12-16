@@ -78,7 +78,7 @@ class SDPSerialProtocol(SDPProtocolBase):
         if not data:
             raise SPSDKAttributeError("Incorrect packet type")
 
-        if int.from_bytes(packet.export()[:4], "little") not in [CommandTag.SET_BAUDRATE.tag]:
+        if int.from_bytes(packet.export()[:4], "little") not in [CommandTag.SET_BAUDRATE]:
             self.expect_status = True
 
         self._send_frame(data)

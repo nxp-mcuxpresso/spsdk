@@ -168,13 +168,13 @@ class BootableImage(FeatureBaseClass):
                            whose offset will be used.
         :raises SPSDKError: When the specified segment does not exist in the image.
         """
-        if isinstance(init_offset, int):
-            self.init_offset = init_offset
-        else:
+        if isinstance(init_offset, BootableImageSegment):
             segment = next((seg for seg in self._segments if seg.NAME == init_offset), None)
             if segment is None:
                 raise SPSDKError(f"Segment with name {init_offset.label} does not exist.")
             self.init_offset = segment.full_image_offset
+        else:
+            self.init_offset = init_offset
 
     def get_segment(self, segment: str | BootableImageSegment) -> Segment:
         """Get bootable segment by its name or Enum class.

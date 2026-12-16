@@ -723,7 +723,7 @@ def fuses_script(pass_obj: dict, config: Config, output: str) -> None:
     """The command generate BLHOST script to burn up fuses in device by configuration."""
     shadow_regs = ShadowRegisters.load_from_config(config)
     write_file(
-        shadow_regs.create_fuse_blhost_script(list(config.get_dict("registers").keys())),
+        shadow_regs.create_fuse_script(list(config.get_dict("registers").keys())),
         output,
     )
     click.echo(f"BLHOST script to burn fuses has been generated: {get_printable_path(output)}")

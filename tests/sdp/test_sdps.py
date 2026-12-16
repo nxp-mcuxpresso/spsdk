@@ -12,6 +12,7 @@ implementations, mock interfaces, and exception handling tests to ensure
 reliable SDP communication across NXP MCU portfolio.
 """
 
+from typing import Any
 from unittest.mock import patch
 
 from typing_extensions import Self
@@ -237,6 +238,35 @@ class VirtualSDPInterface:
         assert "pack_size" in config
 
 
+class VirtualUSBHidInterface(VirtualSDPInterface):
+    """Virtual USB HID SDP interface for explicit HID branch testing."""
+
+    identifier = "usb_hid"
+
+
+class VirtualUSBOcpResolverInterface(VirtualSDPInterface):
+    """Virtual resolved USB interface that routes to OCP transport."""
+
+    identifier = "usb"
+    transport = "ocp"
+
+    def __init__(self, device: VirtualDevice) -> None:
+        """Initialize OCP virtual interface."""
+        super().__init__(device=device)
+        self.ocp_write_called = False
+        self.last_config: dict[str, Any] = {}
+
+    def configure(self, config: dict) -> None:
+        """Validate OCP config payload forwarding."""
+        assert "cms_index" in config
+        assert "activate_after_write" in config
+        self.last_config = config
+
+    def write_file(self, _data: bytes) -> None:
+        """Mark OCP write path as used."""
+        self.ocp_write_called = True
+
+
 def test_open_close() -> None:
     """Test SDPS open and close functionality.
 
@@ -268,6 +298,26 @@ def test_sdps_send_data() -> None:
         assert sdps.is_opened
         sdps.write_file(data)
     assert sdps.is_opened is False
+
+
+@patch("spsdk.sdp.sdps.SDPS.rom_info", RomInfo(False, True, 1020))
+def test_sdps_send_data_over_usb_hid() -> None:
+    """Test SDPS HID write path remains unchanged after OCP integration."""
+    with SDPS(VirtualUSBHidInterface(VirtualDevice()), FamilyRevision("mx93")) as sdps:  # type: ignore[arg-type]
+        assert sdps.is_opened
+        sdps.write_file(data)
+    assert sdps.is_opened is False
+
+
+@patch("spsdk.sdp.sdps.SDPS.rom_info", RomInfo(False, True, 1020, ocp_params={}))
+def test_sdps_send_data_over_usb_resolver_ocp_transport() -> None:
+    """Test SDPS uses OCP write path when resolver reports transport=ocp."""
+    interface = VirtualUSBOcpResolverInterface(VirtualDevice())
+    with SDPS(interface, FamilyRevision("mx93")) as sdps:  # type: ignore[arg-type]
+        assert sdps.is_opened
+        sdps.write_file(data)
+    assert interface.ocp_write_called
+    assert interface.last_config["activate_after_write"] is True
 
 
 class VirtualDeviceException(VirtualDevice):

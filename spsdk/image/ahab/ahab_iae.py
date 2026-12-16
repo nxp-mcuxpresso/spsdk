@@ -23,6 +23,7 @@ from spsdk.exceptions import SPSDKError, SPSDKValueError
 from spsdk.image.ahab.ahab_abstract_interfaces import Container, HeaderContainerData
 from spsdk.image.ahab.ahab_data import (
     RESERVED,
+    AhabChipConfig,
     AhabChipContainerConfig,
     AhabMetadataType,
     AHABSignHashAlgorithm,
@@ -168,6 +169,8 @@ class ImageArrayEntry(Container):
     METADATA_SM_FLAGS_SIZE = 8
 
     FLAGS_HASH_ALGORITHM_TYPE: type[AHABSignHashAlgorithm] = AHABSignHashAlgorithm
+    # Container version, used to select the supported image hash algorithms
+    CONTAINER_VERSION = 1
 
     def __init__(
         self,
@@ -525,12 +528,56 @@ class ImageArrayEntry(Container):
         """
         flags_data = image_type
         flags_data |= core_id << cls.FLAGS_CORE_ID_OFFSET
-        flags_data |= hash_type.tag << cls.FLAGS_HASH_OFFSET
+        flags_data |= hash_type << cls.FLAGS_HASH_OFFSET
         flags_data |= 1 << cls.FLAGS_IS_ENCRYPTED_OFFSET if is_encrypted else 0
         flags_data |= 1 << cls.FLAGS_IMAGE_DESCRIPTOR_OFFSET if is_image_descriptor else 0
         flags_data |= boot_flags << cls.FLAGS_BOOT_FLAGS_OFFSET
 
         return flags_data
+
+    @classmethod
+    def get_supported_hash_types(
+        cls, chip_config: AhabChipConfig | AhabChipContainerConfig
+    ) -> list[AHABSignHashAlgorithm]:
+        """Get image hash algorithms supported by the device for this container version.
+
+        :param chip_config: AHAB chip configuration.
+        :return: List of supported image hash algorithms.
+        """
+        base = chip_config.base if isinstance(chip_config, AhabChipContainerConfig) else chip_config
+        return base.image_hash_algorithms[cls.CONTAINER_VERSION]
+
+    @classmethod
+    def get_hash_type(
+        cls, chip_config: AhabChipContainerConfig, hash_type: str
+    ) -> AHABSignHashAlgorithm:
+        """Get image hash algorithm from its configuration label.
+
+        :param chip_config: Container chip configuration.
+        :param hash_type: Hash type label from configuration.
+        :raises SPSDKValueError: The hash type is not supported by the device or container version.
+        :return: Image hash algorithm.
+        """
+        supported = cls.get_supported_hash_types(chip_config)
+        for algorithm in supported:
+            if algorithm.label.lower() == hash_type.lower():
+                return algorithm
+        raise SPSDKValueError(
+            f"The image hash type '{hash_type.lower()}' is not supported by "
+            f"{chip_config.base.family} in container version {cls.CONTAINER_VERSION}. "
+            f"Supported hash types: {', '.join(algo.label.lower() for algo in supported)}"
+        )
+
+    def _is_hash_type_known(self) -> bool:
+        """Check whether the hash type in image flags is a known hash algorithm.
+
+        :return: True if the hash type value is a known hash algorithm.
+        """
+        hash_val = (self.flags >> self.FLAGS_HASH_OFFSET) & ((1 << self.FLAGS_HASH_SIZE) - 1)
+        if hash_val not in self.FLAGS_HASH_ALGORITHM_TYPE.tags():
+            return False
+        label = self.FLAGS_HASH_ALGORITHM_TYPE.from_tag(hash_val).label.lower()
+        return label in [lbl.lower() for lbl in self.chip_config.base.hash_algorithms.labels()]
 
     def get_hash_from_flags(self, flags: int) -> AHABSignHashAlgorithm:
         """Extract the hash algorithm from the flags field.
@@ -576,7 +623,7 @@ class ImageArrayEntry(Container):
 
         :return: Image type as an enum value.
         """
-        return self.get_image_types(self.chip_config, self.flags_core_id.tag).from_tag(
+        return self.get_image_types(self.chip_config, self.flags_core_id).from_tag(
             (self.flags >> self.FLAGS_TYPE_OFFSET) & ((1 << self.FLAGS_TYPE_SIZE) - 1)
         )
 
@@ -835,11 +882,22 @@ class ImageArrayEntry(Container):
             ver_flags.add_record_enum(
                 "Image type",
                 self.flags_image_type,
-                self.get_image_types(self.chip_config, self.flags_core_id.tag),
+                self.get_image_types(self.chip_config, self.flags_core_id),
             )
             ver_flags.add_record_enum("Core Id", self.flags_core_id, self.chip_config.base.core_ids)
             hash_val = (self.flags >> self.FLAGS_HASH_OFFSET) & ((1 << self.FLAGS_HASH_SIZE) - 1)
-            ver_flags.add_record_enum("Hash algorithm", hash_val, self.FLAGS_HASH_ALGORITHM_TYPE)
+            supported_hashes = self.get_supported_hash_types(self.chip_config)
+            hash_algo = next((algo for algo in supported_hashes if algo.tag == hash_val), None)
+            if hash_algo is None:
+                ver_flags.add_record(
+                    "Hash algorithm",
+                    VerifierResult.ERROR,
+                    f"Hash algorithm {hash_val} is not supported by {self.chip_config.base.family} "
+                    f"in container version {self.CONTAINER_VERSION}. Supported hash types: "
+                    f"{', '.join(algo.label.lower() for algo in supported_hashes)}",
+                )
+            else:
+                ver_flags.add_record("Hash algorithm", VerifierResult.SUCCEEDED, hash_algo.label)
             ver_flags.add_record("Boot flags", VerifierResult.SUCCEEDED, self.flags_boot_flags)
             ver_flags.add_record("Is encrypted", VerifierResult.SUCCEEDED, self.flags_is_encrypted)
             ver_flags.add_record(
@@ -886,6 +944,10 @@ class ImageArrayEntry(Container):
                     "Image hash",
                     VerifierResult.ERROR,
                     f"Invalid length ({self.image_hash.hex()}B), it MUST be {self.HASH_LEN}",
+                )
+            elif not self._is_hash_type_known():
+                ret.add_record(
+                    "Image hash", VerifierResult.ERROR, "Unknown hash algorithm in image flags"
                 )
             else:
                 image_hash_cmp = extend_block(
@@ -1039,13 +1101,13 @@ class ImageArrayEntry(Container):
             if "image_path" in config
             else b""
         )
-        core_id = chip_config.base.core_ids.from_label(config.get_str("core_id", "Unknown")).tag
+        core_id = chip_config.base.core_ids.from_label(config.get_str("core_id", "Unknown"))
         flags = cls.create_flags(
-            image_type=cls.get_image_types(chip_config, core_id)
-            .from_label(config.get_str("image_type", "executable"))
-            .tag,
+            image_type=cls.get_image_types(chip_config, core_id).from_label(
+                config.get_str("image_type", "executable")
+            ),
             core_id=core_id,
-            hash_type=cls.FLAGS_HASH_ALGORITHM_TYPE.from_label(config.get("hash_type", "sha256")),
+            hash_type=cls.get_hash_type(chip_config, config.get_str("hash_type", "sha256")),
             is_encrypted=is_encrypted,
             is_image_descriptor=is_image_descriptor,
             boot_flags=config.get_int("boot_flags", 0),
@@ -1219,6 +1281,7 @@ class ImageArrayEntryV2(ImageArrayEntry):
     :cvar FLAGS_HASH_SIZE: Size of hash field in bits (4 bits for V2).
     :cvar FLAGS_IS_ENCRYPTED_OFFSET: Bit offset for encryption flag (relocated to bit 12).
     :cvar FLAGS_HASH_ALGORITHM_TYPE: Hash algorithm enumeration for V2 containers.
+    :cvar CONTAINER_VERSION: Container version used to select supported image hash algorithms.
     """
 
     # The bits for HASH description has been expanded to 4 bits
@@ -1227,6 +1290,7 @@ class ImageArrayEntryV2(ImageArrayEntry):
     FLAGS_IS_ENCRYPTED_OFFSET = 12
     # The Container version 2 using more hash algorithms
     FLAGS_HASH_ALGORITHM_TYPE = AHABSignHashAlgorithm
+    CONTAINER_VERSION = 2
 
 
 IAE_TYPE = TypeVar("IAE_TYPE", type[ImageArrayEntry], type[ImageArrayEntryV2])
@@ -1399,14 +1463,14 @@ class ImageArrayEntryTemplates:
         core_id = chip_config.base.core_ids.from_attr(
             cls._load_str(database, "core_id", config=config)
         )
-        image_type = iae_cls.get_image_types(chip_config, core_id.tag).from_attr(
+        image_type = iae_cls.get_image_types(chip_config, core_id).from_attr(
             cls._load_str(database, "image_type", config=config, default="executable")
         )
         is_encrypted = cls._load_bool(database, "is_encrypted", config=config, default=False)
         boot_flags = cls._load_int(database, "boot_flags", config=config, default=0)
 
-        hash_type = AHABSignHashAlgorithm.from_attr(
-            cls._load_str(database, "hash_type", config=config, default="SHA384")
+        hash_type = iae_cls.get_hash_type(
+            chip_config, cls._load_str(database, "hash_type", config=config, default="SHA384")
         )
         # Load metadata
         meta_data_start_cpu_id = cls._load_int(
@@ -1436,8 +1500,8 @@ class ImageArrayEntryTemplates:
                 flags=meta_data_flags,
             )
         flags = iae_cls.create_flags(
-            image_type=image_type.tag,
-            core_id=core_id.tag,
+            image_type=image_type,
+            core_id=core_id,
             hash_type=hash_type,
             is_encrypted=is_encrypted,
             boot_flags=boot_flags,
@@ -1490,7 +1554,7 @@ class ImageArrayEntryTemplates:
             db_image_types_mapping = database.get_dict(DatabaseManager.AHAB, "image_types_mapping")
             db_image_types = load_images_types(database)
             for k, v in db_image_types_mapping.items():
-                if core_id.tag in v:
+                if core_id in v:
                     image_type_group = k
             return db_image_types[image_type_group]
 
@@ -1524,9 +1588,9 @@ class ImageArrayEntryTemplates:
         ret += f"load_address:                  0x{load_address:016X}\n"
         if entry_point != load_address:
             ret += f"entry_point:                   0x{entry_point:016X}\n"
-        if image_type.tag != 0:
+        if image_type != 0:
             ret += f"image_type:                    {image_type.label}\n"
-        if core_id.tag != 0:
+        if core_id != 0:
             ret += f"core_id:                       {core_id.label}\n"
         if is_encrypted:
             ret += f"is_encrypted:                  {is_encrypted}\n"
@@ -1687,7 +1751,7 @@ class IaeDoubleAuthentication(ImageArrayEntryTemplates):
 
         # Process ELE firmware container
         header = HeaderContainerData.parse(nxp_image)
-        if header.tag != AHABTags.CONTAINER_HEADER.tag:
+        if header.tag != AHABTags.CONTAINER_HEADER:
             raise SPSDKError("Invalid NXP Container")
         if (header.version == 0 and iae_cls != ImageArrayEntry) or (
             header.version == 2 and iae_cls != ImageArrayEntryV2
@@ -1698,10 +1762,10 @@ class IaeDoubleAuthentication(ImageArrayEntryTemplates):
         # (i.MX95 may use both V1 and V2 containers)
         if header.version == 2:
             container_size = cls.CONTAINER_SIZE_V2
-            v2x_tag = AHABTags.CONTAINER_HEADER_V1_WITH_V2.tag
+            v2x_tag = AHABTags.CONTAINER_HEADER_V1_WITH_V2
         else:
             container_size = cls.CONTAINER_SIZE_V1
-            v2x_tag = AHABTags.CONTAINER_HEADER.tag
+            v2x_tag = AHABTags.CONTAINER_HEADER
         # Image offsets are relative to the container start, keep the original layout
         ele_iae = iae_cls.parse(nxp_image[cls.CONTAINER_HEADER_SIZE :], chip_config)
         ele_container = (
@@ -2027,7 +2091,7 @@ class IaeOEIDDR(ImageArrayEntryTemplates):
             # Create separate QB data entry
             if qb_data_binary is not None:
                 meta_data = iae_cls.create_meta()
-                image_type = chip_config.base.image_types["application"].from_attr("oei_ddr").tag
+                image_type = chip_config.base.image_types["application"].from_attr("oei_ddr")
 
                 flags = iae_cls.create_flags(
                     image_type=image_type, core_id=0, hash_type=AHABSignHashAlgorithm.SHA384

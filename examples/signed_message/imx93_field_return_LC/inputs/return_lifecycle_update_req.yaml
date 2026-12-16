@@ -100,10 +100,9 @@ message:
   # Description: Optional Issue date of message, if not defined the current date is used. The format must be following:
   # 'YYYY-MM'
   issue_date: 2022-10
-  # -----------------------------------------===== Device UUID [Optional] =====-----------------------------------------
-  # Description: Unique identifier of the chip. It could be retrieve by BLHOST command from chip or also the debug
-  # authentication protocol could provide this value. Hex string format (hexadecimal string without '0x'). In case that
-  # the restriction on UUID is not needed the field could be omitted.
+  # -----------------------------------------===== Device UUID [Required] =====-----------------------------------------
+  # Description: Unique identifier of the chip. It could be retrieved by BLHOST command from chip or also the debug
+  # authentication protocol could provide this value. Hex string format (hexadecimal string without '0x').
   uuid: '0000000000000000'
   command:
     # ----------------------------------------===== Life Cycle [Required] =====-----------------------------------------

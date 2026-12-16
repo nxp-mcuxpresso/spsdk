@@ -306,7 +306,7 @@ class SrkItemHash(SrkItem):
         """
         if algorithm != EnumAlgorithm.SHA256:
             raise SPSDKError("Incorrect algorithm")
-        self._header = Header(tag=EnumSRK.KEY_HASH.tag, param=algorithm)
+        self._header = Header(tag=EnumSRK.KEY_HASH, param=algorithm)
         self.digest = digest
         self._header.length += len(digest)
 
@@ -374,11 +374,11 @@ class SrkItemHash(SrkItem):
         :raises NotImplementedSRKItem: Unknown tag or unsupported algorithm.
         :return: SrkItemHash object with parsed data.
         """
-        header = Header.parse(data, EnumSRK.KEY_HASH.tag)
+        header = Header.parse(data, EnumSRK.KEY_HASH)
         rest = data[header.SIZE :]
         if header.param == EnumAlgorithm.SHA256:
             digest = rest[: sha256().digest_size]
-            return cls(EnumAlgorithm.SHA256.tag, digest)
+            return cls(EnumAlgorithm.SHA256, digest)
         raise NotImplementedSRKItem(f"TAG = {header.tag}, PARAM = {header.param}")
 
 
@@ -451,7 +451,7 @@ class SrkItemRSA(SrkItem):
         """
         assert isinstance(modulus, bytes)
         assert isinstance(exponent, bytes)
-        self._header = Header(tag=EnumSRK.KEY_PUBLIC.tag, param=EnumAlgorithm.PKCS1.tag)
+        self._header = Header(tag=EnumSRK.KEY_PUBLIC, param=EnumAlgorithm.PKCS1)
         self.flag = flag
         self.modulus = modulus
         self.exponent = exponent
@@ -506,7 +506,7 @@ class SrkItemRSA(SrkItem):
 
         :return: SRK item hash containing SHA256 algorithm tag and digest.
         """
-        return SrkItemHash(EnumAlgorithm.SHA256.tag, self.sha256())
+        return SrkItemHash(EnumAlgorithm.SHA256, self.sha256())
 
     def export(self) -> bytes:
         """Export the SRK (Super Root Key) data to binary format.
@@ -533,7 +533,7 @@ class SrkItemRSA(SrkItem):
         :param data: The bytes array containing SRK segment data to parse.
         :return: SrkItemRSA object with parsed RSA key components.
         """
-        Header.parse(data, EnumSRK.KEY_PUBLIC.tag)
+        Header.parse(data, EnumSRK.KEY_PUBLIC)
         flag, modulus_len, exponent_len = unpack_from(">B2H", data, Header.SIZE + 3)
         offset = 5 + Header.SIZE + 3
         modulus = data[offset : offset + modulus_len]
@@ -637,7 +637,7 @@ class SrkItemEcc(SrkItem):
         :param y_coordinate: Y coordinate of the ECDSA public key as integer.
         :param flag: Optional flags for the SRK item, defaults to 0.
         """
-        self._header = Header(tag=EnumSRK.KEY_PUBLIC.tag, param=EnumAlgorithm.ECDSA.tag)
+        self._header = Header(tag=EnumSRK.KEY_PUBLIC, param=EnumAlgorithm.ECDSA)
         self.x_coordinate = x_coordinate
         self.y_coordinate = y_coordinate
         self.key_size = key_size
@@ -695,7 +695,7 @@ class SrkItemEcc(SrkItem):
 
         :return: SRK item hash containing the SHA256 algorithm tag and digest.
         """
-        return SrkItemHash(EnumAlgorithm.SHA256.tag, self.sha256())
+        return SrkItemHash(EnumAlgorithm.SHA256, self.sha256())
 
     def export(self) -> bytes:
         """Export ECC key data in binary format.
@@ -725,7 +725,7 @@ class SrkItemEcc(SrkItem):
         :raises SPSDKError: Unknown curve with unsupported curve ID.
         :return: SrkItemEcc object with parsed ECC key parameters.
         """
-        Header.parse(data, EnumSRK.KEY_PUBLIC.tag)
+        Header.parse(data, EnumSRK.KEY_PUBLIC)
         flag, curve_id, _, key_size = unpack_from(">3BH", data, Header.SIZE + 3)
         if curve_id not in list(cls.ECC_KEY_TYPE.values()):
             raise SPSDKError(f"Unknown curve with id {curve_id}")
@@ -778,7 +778,7 @@ class SrkTable(BaseClass):
 
         :param version: Format version of the SRK table, defaults to 0x40.
         """
-        self._header = Header(tag=SegmentTag.CRT.tag, param=version)
+        self._header = Header(tag=SegmentTag.CRT, param=version)
         self._keys: list[SrkItem] = []
 
     @property
@@ -933,7 +933,7 @@ class SrkTable(BaseClass):
         :param data: Binary data containing the SRK table to parse.
         :return: Parsed SRK table instance.
         """
-        header = Header.parse(data, SegmentTag.CRT.tag)
+        header = Header.parse(data, SegmentTag.CRT)
         offset = Header.SIZE
         obj = cls(header.param)
         obj._header.length = header.length  # pylint: disable=protected-access

@@ -1105,6 +1105,27 @@ def test_mldsa_private_key_parse_legacy_expanded() -> None:
     assert "Legacy ML-DSA private key detected" in info_mock.call_args.args[0]
 
 
+@pytest.mark.skipif(not IS_DILITHIUM_SUPPORTED, reason="spsdk-pqc not installed")
+@pytest.mark.parametrize("key_length", [65, 87])
+def test_mldsa_private_key_legacy_expanded_without_public_portion(key_length: int) -> None:
+    """Test legacy expanded-secret ML-DSA private key stored without the public portion."""
+    full_key = PrivateKeyMLDSA.load(
+        os.path.join(KEYS_DIR, f"mldsa{key_length}", f"srk0_mldsa{key_length}.pem")
+    )
+    full_public_key = full_key.get_public_key()
+    private_data = full_key.export(encoding=SPSDKEncoding.NXP)[
+        : -len(full_public_key.public_numbers)
+    ]
+
+    key = PrivateKey.parse(data=private_data)
+
+    assert isinstance(key, PrivateKeyMLDSA)
+    assert key.export(encoding=SPSDKEncoding.NXP) == private_data
+    assert key.level == get_mldsa_nist_level(key_length)
+    assert key.signature_size == full_public_key.signature_size
+    assert repr(key) == str(key) == f"ML-DSA-{key_length} Private key"
+
+
 def test_mldsa_public_key_parse() -> None:
     """Test loading ML-DSA public key via PublicKey.parse() covers lines 704->714."""
     with open(os.path.join(KEYS_DIR, "mldsa65", "srk0_mldsa65_native.pub"), "rb") as f:

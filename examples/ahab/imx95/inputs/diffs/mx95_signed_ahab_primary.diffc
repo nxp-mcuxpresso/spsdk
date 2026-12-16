@@ -9,6 +9,7 @@ comments:
   binary_container: "Define the path to the EdgeLock Enclave Firmware container"
   srk_set: "Define set is used to authenticate the container"
   srk_table: "All attributes related to the signing"
+  check_all_signatures: "Force verification of all present signatures (ECC384 and ML-DSA65)"
   signer: "Define the path to the private key."
   lpddr_imem: "Add path to the LPDDR IMEM image"
   lpddr_imem_qb: "Add path to the LPDDR IMEM quick boot image"

@@ -1,0 +1,20 @@
+# Copyright 2026 NXP
+#
+# SPDX-License-Identifier: BSD-3-Clause
+
+# ===================  PFR CMPA_LC configuration for mcxc151 (transition to IN_FIELD1)  ===================
+
+# Programs the device lifecycle to IN_FIELD1. After this file is written with
+# `pfr write -t cmpa_lc` and the device is reset, the device starts enforcing the
+# password protection on `flash-erase-all`.
+#
+# Used by `mcxc151_flash_erase_with_password.ipynb`.
+
+family: mcxc151
+revision: latest
+type: CMPA_LC
+settings:
+  LIFECYCLE_STATE:
+    lifecycle: IN_FIELD1
+  LIFECYCLE_STATE_DP:
+    lifecycle_dp: IN_FIELD1

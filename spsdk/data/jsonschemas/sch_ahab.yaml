@@ -706,9 +706,15 @@ whole_ahab_image:
                             hash_type:
                               type: string
                               title: Images HASH type
-                              description: HASH type of image.
+                              description: >
+                                HASH type of image. Only image hash types supported by the device for the
+                                used container version are allowed (container version 1 supports SHA2,
+                                plus SM3 on some devices,
+                                container version 2 may also support SHA3 and SHAKE). Defaults to sha256.
+                                Stronger hash types (e.g. sha384 or sha512) may be selected to comply with
+                                policies such as CNSA 2.0.
                               enum: []
-                              template_value: sha512
+                              template_value: sha256
                             gap_after_image:
                               type: number
                               title: Size of gap

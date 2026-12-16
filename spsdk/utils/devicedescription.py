@@ -104,6 +104,7 @@ class USBDeviceDescription(DeviceDescription):
         name: str,
         serial: str,
         original_path: str | bytes | None = None,
+        transport: str = "hid",
     ) -> None:
         """Initialize USB device description.
 
@@ -119,6 +120,7 @@ class USBDeviceDescription(DeviceDescription):
             or spsdk.sdp.interfaces.usb.
         :param serial: The serial number of the device.
         :param original_path: Original device path before conversion, used for hashing.
+        :param transport: USB transport type (e.g. ``hid`` or ``ocp``).
         """
         self.vid = vid
         self.pid = pid
@@ -127,6 +129,7 @@ class USBDeviceDescription(DeviceDescription):
         self.manufacturer_string = manufacturer_string
         self.name = name
         self.serial = serial
+        self.transport = transport
         self.path_hash = get_hash(original_path) if original_path else "N/A"
 
     def __str__(self) -> str:

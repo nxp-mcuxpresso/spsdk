@@ -86,6 +86,8 @@ class BlhostDICETarget(DICETarget):
             )
             raise SPSDKDICEError(f"Invalid RKTH length. Expected {length_message} bytes.")
 
+        rkth = rkth[:rkth_truncated_length]
+
         with McuBoot(interface=self.interface, family=self.family) as mboot:
             if not mboot.write_memory(address=buffer_address, data=rkth):
                 raise SPSDKDICEError(f"Writing RKTH failed. Error: {mboot.status_string}")

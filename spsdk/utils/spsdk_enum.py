@@ -25,7 +25,7 @@ if TYPE_CHECKING:
 
 
 @dataclass(frozen=True)
-class SpsdkEnumMember:
+class SpsdkEnumMember(int):
     """SPSDK Enum member representation.
 
     This class represents a single member of an SPSDK enumeration, containing
@@ -37,6 +37,31 @@ class SpsdkEnumMember:
     label: str
     description: str | None = None
 
+    def __new__(cls, tag: int, label: str, description: str | None = None) -> Self:
+        """Create an integer-backed enum member.
+
+        :param tag: Numeric value of the member.
+        :param label: Human-readable label stored by the dataclass initializer.
+        :param description: Optional description stored by the dataclass initializer.
+        :return: Member whose integer value is its tag.
+        """
+        return int.__new__(cls, tag)
+
+    def __getnewargs_ex__(self) -> tuple[tuple[int, str, str | None], dict[str, object]]:
+        """Provide constructor arguments for copying and pickling member values.
+
+        :return: Positional constructor arguments and empty keyword arguments.
+        """
+        return (self.tag, self.label, self.description), {}
+
+    def __ne__(self, __value: object, /) -> bool:
+        """Check inequality consistently with member equality.
+
+        :param __value: Object to compare with this member.
+        :return: True if the members are not equal.
+        """
+        return not self == __value
+
 
 class SpsdkEnum(SpsdkEnumMember, Enum):
     """SPSDK enhanced enumeration with extended functionality.
@@ -45,8 +70,32 @@ class SpsdkEnum(SpsdkEnumMember, Enum):
     for SPSDK operations including tag-based identification, label management,
     and flexible member lookup capabilities. It supports equality comparison
     by both tag and label values, and provides utility methods for member
-    introspection and validation.
+    introspection and validation. Members are integers: arithmetic, formatting,
+    serialization, hashing and truth testing use their numeric tags. In particular,
+    a zero-valued member is false. Metadata remains available through ``tag``,
+    ``label`` and ``description``.
     """
+
+    def __str__(self) -> str:
+        """Return the numeric tag as a decimal string.
+
+        Enum's default ``__str__`` returns ``<EnumClass>.<member>``, which
+        breaks existing SPSDK formatting that expects numeric values.
+
+        :return: String representation of the tag.
+        """
+        return str(self.tag)
+
+    def __format__(self, format_spec: str) -> str:
+        """Format the numeric tag using integer formatting.
+
+        This keeps formatting aligned with integer behavior instead of
+        Enum's member-name formatting.
+
+        :param format_spec: Integer format specification.
+        :return: Formatted tag.
+        """
+        return format(self.tag, format_spec)
 
     def __eq__(self, __value: object, /) -> bool:
         """Check equality of enum value with another object.
@@ -60,14 +109,11 @@ class SpsdkEnum(SpsdkEnumMember, Enum):
         return self.tag == __value or self.label == __value
 
     def __hash__(self) -> int:
-        """Calculate hash value for the enum instance.
-
-        The hash is computed based on the combination of tag, label, and description
-        attributes to ensure unique identification of enum instances.
+        """Calculate the same hash as the integer tag.
 
         :return: Hash value as integer.
         """
-        return hash((self.tag, self.label, self.description))
+        return hash(self.tag)
 
     @classmethod
     def labels(cls) -> list[str]:

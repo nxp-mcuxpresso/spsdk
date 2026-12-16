@@ -1612,6 +1612,43 @@ def test_sparse_image_reader_chunk_index_binary_search(data_dir: str) -> None:
             assert entry.output_offset <= offset < entry.output_offset + entry.output_size
 
 
+def test_sparse_image_reader_chunk_index_skips_zero_length_chunks() -> None:
+    """Test sparse chunk lookup skips zero-length chunks at boundaries."""
+    from spsdk.utils.sparse_image import ChunkIndexEntry, SparseChunkType, SparseImageReader
+
+    reader = SparseImageReader.__new__(SparseImageReader)
+    reader.chunk_index = [
+        ChunkIndexEntry(
+            chunk_type=SparseChunkType.RAW,
+            file_offset=28,
+            output_offset=0,
+            chunk_blocks=1,
+            total_size=4108,
+            output_size=4096,
+        ),
+        ChunkIndexEntry(
+            chunk_type=SparseChunkType.CRC32,
+            file_offset=4136,
+            output_offset=4096,
+            chunk_blocks=0,
+            total_size=16,
+            output_size=0,
+        ),
+        ChunkIndexEntry(
+            chunk_type=SparseChunkType.FILL,
+            file_offset=4152,
+            output_offset=4096,
+            chunk_blocks=1,
+            total_size=16,
+            output_size=4096,
+        ),
+    ]
+
+    assert reader._find_chunk_for_offset(0) == 0
+    assert reader._find_chunk_for_offset(4095) == 0
+    assert reader._find_chunk_for_offset(4096) == 2
+
+
 def test_sparse_image_reader_edge_cases(data_dir: str) -> None:
     """Test SparseImageReader edge cases and boundary conditions.
 

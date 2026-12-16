@@ -700,7 +700,11 @@ def test_mcxc151_cmpa_pswd_config_uses_grouped_password() -> None:
 
 
 def test_mcxc151_cmpa_pswd_load_legacy_password_registers() -> None:
-    """Test CMPA_PSWD still accepts the current per-word mcxc151 configuration."""
+    """Test CMPA_PSWD still accepts the current per-word mcxc151 configuration.
+
+    ``DBG_AUTH_PASSWORD0`` is the first password word (offset 0x10); it must not be
+    applied to ``PASSWORD_HEADER`` (offset 0x00).
+    """
     legacy_cfg = Config(
         {
             "family": "mcxc151",
@@ -729,6 +733,7 @@ def test_mcxc151_cmpa_pswd_load_legacy_password_registers() -> None:
     assert settings["IMG_MISR_SEED"] == "3C2D1E0F78695A4BB4A59687F0E1D2C3"
     assert "DBG_AUTH_PASSWORD2" not in settings
     assert "IMG_MISR_SEED0" not in settings
+    assert cmpa_pswd.registers.find_reg("PASSWORD_HEADER").get_value(raw=True) == 0x50570000
     assert (
         cmpa_pswd.registers.find_reg("DBG_AUTH_PASSWORD0", include_group_regs=True).get_value(
             raw=True

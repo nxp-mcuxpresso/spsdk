@@ -129,7 +129,7 @@ class McuBoot:  # pylint: disable=too-many-public-methods
         :param family: Optional family revision specification
         """
         self._cmd_exception = cmd_exception
-        self._status_code = StatusCode.SUCCESS.tag
+        self._status_code: int = StatusCode.SUCCESS
         self._interface = interface
         self.family = family
         self.reopen = False
@@ -188,7 +188,7 @@ class McuBoot:  # pylint: disable=too-many-public-methods
             self._interface.write_command(cmd_packet)
             response = self._interface.read()
         except TimeoutError:
-            self._status_code = StatusCode.NO_RESPONSE.tag
+            self._status_code = StatusCode.NO_RESPONSE
             logger.debug("RX-PACKET: No Response, Timeout Error !")
             response = NoResponse(cmd_tag=cmd_packet.header.tag)
 
@@ -234,9 +234,9 @@ class McuBoot:  # pylint: disable=too-many-public-methods
                 logger.info("Try increasing the timeout value")
                 response = self._interface.read()
             except TimeoutError:
-                self._status_code = StatusCode.NO_RESPONSE.tag
+                self._status_code = StatusCode.NO_RESPONSE
                 logger.error("RX: No Response, Timeout Error !")
-                response = NoResponse(cmd_tag=cmd_tag.tag)
+                response = NoResponse(cmd_tag=cmd_tag)
                 break
 
             if isinstance(response, bytes):
@@ -307,7 +307,7 @@ class McuBoot:  # pylint: disable=too-many-public-methods
             if expect_response:
                 response = self._interface.read()
         except TimeoutError as e:
-            self._status_code = StatusCode.NO_RESPONSE.tag
+            self._status_code = StatusCode.NO_RESPONSE
             logger.error("RX: No Response, Timeout Error !")
             raise McuBootConnectionError("No Response from Device") from e
         except SPSDKError as e:
@@ -315,12 +315,12 @@ class McuBoot:  # pylint: disable=too-many-public-methods
                 f"TX: Data phase interrupted after {total_sent} of {total_to_send} bytes: {e}"
             )
             if not expect_response:
-                self._status_code = StatusCode.FAIL.tag
+                self._status_code = StatusCode.FAIL
                 raise McuBootCommandError(cmd_tag.label, self._status_code) from e
             try:
                 response = self._interface.read()
             except TimeoutError as exc:
-                self._status_code = StatusCode.NO_RESPONSE.tag
+                self._status_code = StatusCode.NO_RESPONSE
                 logger.error("RX: No Response, Timeout Error !")
                 raise McuBootConnectionError(
                     f"No Response from Device after sending {total_sent} of {total_to_send} bytes"
@@ -433,9 +433,9 @@ class McuBoot:  # pylint: disable=too-many-public-methods
                     raise McuBootError("Property values cannot be parsed")
                 property_list.append(prop)
 
-        self._status_code = StatusCode.SUCCESS.tag
+        self._status_code = StatusCode.SUCCESS
         if not property_list:
-            self._status_code = StatusCode.FAIL.tag
+            self._status_code = StatusCode.FAIL
             if self._cmd_exception:
                 raise McuBootCommandError("GetPropertyList", self.status_code)
 
@@ -571,7 +571,7 @@ class McuBoot:  # pylint: disable=too-many-public-methods
             values = None
 
         if not values and self._status_code == StatusCode.UNKNOWN_PROPERTY:
-            self._status_code = StatusCode.SUCCESS.tag
+            self._status_code = StatusCode.SUCCESS
             return ext_mem_list
 
         if not values:
@@ -579,7 +579,7 @@ class McuBoot:  # pylint: disable=too-many-public-methods
 
         if Version(values[0]) <= Version("2.0.0"):
             # old versions mboot support only Quad SPI memory
-            ext_mem_ids = [ExtMemId.QUAD_SPI0.tag]
+            ext_mem_ids = [ExtMemId.QUAD_SPI0]
 
         for mem_id in ext_mem_ids:
             try:
@@ -635,9 +635,9 @@ class McuBoot:  # pylint: disable=too-many-public-methods
         if ext_mem_list:
             memory_list["external_mems"] = ext_mem_list
 
-        self._status_code = StatusCode.SUCCESS.tag
+        self._status_code = StatusCode.SUCCESS
         if not memory_list:
-            self._status_code = StatusCode.FAIL.tag
+            self._status_code = StatusCode.FAIL
             if self._cmd_exception:
                 raise McuBootCommandError("GetMemoryList", self.status_code)
 
@@ -653,7 +653,7 @@ class McuBoot:  # pylint: disable=too-many-public-methods
         :return: True if erase operation completed successfully, False otherwise.
         """
         logger.info(f"CMD: FlashEraseAll(mem_id={mem_id})")
-        cmd_packet = CmdPacket(CommandTag.FLASH_ERASE_ALL, CommandFlag.NONE.tag, mem_id)
+        cmd_packet = CmdPacket(CommandTag.FLASH_ERASE_ALL, CommandFlag.NONE, mem_id)
         response = self._process_cmd(cmd_packet)
         return response.status == StatusCode.SUCCESS
 
@@ -674,7 +674,7 @@ class McuBoot:  # pylint: disable=too-many-public-methods
         )
         mem_id = _clamp_down_memory_id(memory_id=mem_id)
         cmd_packet = CmdPacket(
-            CommandTag.FLASH_ERASE_REGION, CommandFlag.NONE.tag, address, length, mem_id
+            CommandTag.FLASH_ERASE_REGION, CommandFlag.NONE, address, length, mem_id
         )
         return self._process_cmd(cmd_packet).status == StatusCode.SUCCESS
 
@@ -721,7 +721,7 @@ class McuBoot:  # pylint: disable=too-many-public-methods
 
                 cmd_packet = CmdPacket(
                     CommandTag.READ_MEMORY,
-                    CommandFlag.NONE.tag,
+                    CommandFlag.NONE,
                     address + idx * payload_size,
                     data_len,
                     mem_id,
@@ -739,9 +739,7 @@ class McuBoot:  # pylint: disable=too-many-public-methods
 
             return data
 
-        cmd_packet = CmdPacket(
-            CommandTag.READ_MEMORY, CommandFlag.NONE.tag, address, length, mem_id
-        )
+        cmd_packet = CmdPacket(CommandTag.READ_MEMORY, CommandFlag.NONE, address, length, mem_id)
         cmd_response = self._process_cmd(cmd_packet)
         if cmd_response.status == StatusCode.SUCCESS:
             assert isinstance(cmd_response, ReadMemoryResponse)
@@ -773,7 +771,7 @@ class McuBoot:  # pylint: disable=too-many-public-methods
         data_chunks = self._split_data(data=data)
         mem_id = _clamp_down_memory_id(memory_id=mem_id)
         cmd_packet = CmdPacket(
-            CommandTag.WRITE_MEMORY, CommandFlag.HAS_DATA_PHASE.tag, address, len(data), mem_id
+            CommandTag.WRITE_MEMORY, CommandFlag.HAS_DATA_PHASE, address, len(data), mem_id
         )
         if self._process_cmd(cmd_packet).status == StatusCode.SUCCESS:
             return self._send_data(CommandTag.WRITE_MEMORY, data_chunks, progress_callback)
@@ -793,9 +791,7 @@ class McuBoot:  # pylint: disable=too-many-public-methods
         logger.info(
             f"CMD: FillMemory(address=0x{address:08X}, length={length}, pattern=0x{pattern:08X})"
         )
-        cmd_packet = CmdPacket(
-            CommandTag.FILL_MEMORY, CommandFlag.NONE.tag, address, length, pattern
-        )
+        cmd_packet = CmdPacket(CommandTag.FILL_MEMORY, CommandFlag.NONE, address, length, pattern)
         return self._process_cmd(cmd_packet).status == StatusCode.SUCCESS
 
     def flash_security_disable(self, backdoor_key: bytes) -> bool:
@@ -814,7 +810,7 @@ class McuBoot:  # pylint: disable=too-many-public-methods
         key_high = backdoor_key[0:4][::-1]
         key_low = backdoor_key[4:8][::-1]
         cmd_packet = CmdPacket(
-            CommandTag.FLASH_SECURITY_DISABLE, CommandFlag.NONE.tag, data=key_high + key_low
+            CommandTag.FLASH_SECURITY_DISABLE, CommandFlag.NONE, data=key_high + key_low
         )
         return self._process_cmd(cmd_packet).status == StatusCode.SUCCESS
 
@@ -831,7 +827,7 @@ class McuBoot:  # pylint: disable=too-many-public-methods
         """
         property_id, label = get_property_tag_label(prop_tag, self.family)
         logger.info(f"CMD: GetProperty({label}, index={index!r})")
-        cmd_packet = CmdPacket(CommandTag.GET_PROPERTY, CommandFlag.NONE.tag, property_id, index)
+        cmd_packet = CmdPacket(CommandTag.GET_PROPERTY, CommandFlag.NONE, property_id, index)
         cmd_response = self._process_cmd(cmd_packet)
         if cmd_response.status == StatusCode.SUCCESS:
             if isinstance(cmd_response, GetPropertyResponse):
@@ -851,7 +847,7 @@ class McuBoot:  # pylint: disable=too-many-public-methods
         """
         property_id, label = get_property_tag_label(prop_tag, self.family)
         logger.info(f"CMD: SetProperty({label}, value=0x{value:08X})")
-        cmd_packet = CmdPacket(CommandTag.SET_PROPERTY, CommandFlag.NONE.tag, property_id, value)
+        cmd_packet = CmdPacket(CommandTag.SET_PROPERTY, CommandFlag.NONE, property_id, value)
         cmd_response = self._process_cmd(cmd_packet)
         return cmd_response.status == StatusCode.SUCCESS
 
@@ -875,9 +871,7 @@ class McuBoot:  # pylint: disable=too-many-public-methods
         """
         logger.info(f"CMD: ReceiveSBfile(data_length={len(data)})")
         data_chunks = self._split_data(data=data)
-        cmd_packet = CmdPacket(
-            CommandTag.RECEIVE_SB_FILE, CommandFlag.HAS_DATA_PHASE.tag, len(data)
-        )
+        cmd_packet = CmdPacket(CommandTag.RECEIVE_SB_FILE, CommandFlag.HAS_DATA_PHASE, len(data))
         cmd_response = self._process_cmd(cmd_packet)
         if cmd_response.status == StatusCode.SUCCESS:
             self.enable_data_abort = check_errors
@@ -908,11 +902,11 @@ class McuBoot:  # pylint: disable=too-many-public-methods
             # the last command in the SB file is an execute or reset. The full file was
             # already transmitted, so treat these as success.
             if not result and self._status_code in (
-                StatusCode.ROMLDR_PENDING_JUMP_COMMAND.tag,
-                StatusCode.ROMLDR_PENDING_RESET_COMMAND.tag,
+                StatusCode.ROMLDR_PENDING_JUMP_COMMAND,
+                StatusCode.ROMLDR_PENDING_RESET_COMMAND,
             ):
                 logger.info(f"CMD: SB file returned {self.status_string} - treating as success")
-                self._status_code = StatusCode.SUCCESS.tag
+                self._status_code = StatusCode.SUCCESS
                 result = True
             return result
         return False
@@ -928,7 +922,7 @@ class McuBoot:  # pylint: disable=too-many-public-methods
         logger.info(
             f"CMD: Execute(address=0x{address:08X}, argument=0x{argument:08X}, SP=0x{sp:08X})"
         )
-        cmd_packet = CmdPacket(CommandTag.EXECUTE, CommandFlag.NONE.tag, address, argument, sp)
+        cmd_packet = CmdPacket(CommandTag.EXECUTE, CommandFlag.NONE, address, argument, sp)
         return self._process_cmd(cmd_packet).status == StatusCode.SUCCESS
 
     def call(self, address: int, argument: int) -> bool:
@@ -939,7 +933,7 @@ class McuBoot:  # pylint: disable=too-many-public-methods
         :return: False in case of any problem; True otherwise
         """
         logger.info(f"CMD: Call(address=0x{address:08X}, argument=0x{argument:08X})")
-        cmd_packet = CmdPacket(CommandTag.CALL, CommandFlag.NONE.tag, address, argument)
+        cmd_packet = CmdPacket(CommandTag.CALL, CommandFlag.NONE, address, argument)
         return self._process_cmd(cmd_packet).status == StatusCode.SUCCESS
 
     def reset(self, timeout: int = 2000, reopen: bool = True, params: int | None = None) -> bool:
@@ -957,9 +951,9 @@ class McuBoot:  # pylint: disable=too-many-public-methods
         logger.info("CMD: Reset MCU")
         if params is not None:
             logger.info(f"Reset command parameters: 0x{params:08X}")
-            cmd_packet = CmdPacket(CommandTag.RESET, CommandFlag.NONE.tag, params)
+            cmd_packet = CmdPacket(CommandTag.RESET, CommandFlag.NONE, params)
         else:
-            cmd_packet = CmdPacket(CommandTag.RESET, CommandFlag.NONE.tag)
+            cmd_packet = CmdPacket(CommandTag.RESET, CommandFlag.NONE)
         ret_val = False
         status = self._process_cmd(cmd_packet).status
         self.close()
@@ -972,7 +966,7 @@ class McuBoot:  # pylint: disable=too-many-public-methods
 
         if status == StatusCode.NO_RESPONSE:
             logger.warning("Did not receive response from reset command, ignoring it")
-            self._status_code = StatusCode.SUCCESS.tag
+            self._status_code = StatusCode.SUCCESS
 
         if reopen:
             time.sleep(timeout / 1000)
@@ -994,7 +988,7 @@ class McuBoot:  # pylint: disable=too-many-public-methods
         :return: True if the erase operation completed successfully, False otherwise.
         """
         logger.info("CMD: FlashEraseAllUnsecure")
-        cmd_packet = CmdPacket(CommandTag.FLASH_ERASE_ALL_UNSECURE, CommandFlag.NONE.tag)
+        cmd_packet = CmdPacket(CommandTag.FLASH_ERASE_ALL_UNSECURE, CommandFlag.NONE)
         return self._process_cmd(cmd_packet).status == StatusCode.SUCCESS
 
     def efuse_read_once(self, index: int) -> int | None:
@@ -1007,7 +1001,7 @@ class McuBoot:  # pylint: disable=too-many-public-methods
         :return: Read value as 32-bit integer, or None if operation failed.
         """
         logger.info(f"CMD: FlashReadOnce(index={index})")
-        cmd_packet = CmdPacket(CommandTag.FLASH_READ_ONCE, CommandFlag.NONE.tag, index, 4)
+        cmd_packet = CmdPacket(CommandTag.FLASH_READ_ONCE, CommandFlag.NONE, index, 4)
         cmd_response = self._process_cmd(cmd_packet)
         if cmd_response.status == StatusCode.SUCCESS:
             assert isinstance(cmd_response, FlashReadOnceResponse)
@@ -1030,7 +1024,7 @@ class McuBoot:  # pylint: disable=too-many-public-methods
             f"CMD: FlashProgramOnce(index={index}, value=0x{value:X}) "
             f"with{'' if verify else 'out'} verification."
         )
-        cmd_packet = CmdPacket(CommandTag.FLASH_PROGRAM_ONCE, CommandFlag.NONE.tag, index, 4, value)
+        cmd_packet = CmdPacket(CommandTag.FLASH_PROGRAM_ONCE, CommandFlag.NONE, index, 4, value)
         cmd_response = self._process_cmd(cmd_packet)
         if cmd_response.status != StatusCode.SUCCESS:
             return False
@@ -1044,7 +1038,7 @@ class McuBoot:  # pylint: disable=too-many-public-methods
                 return True
             # It may happen that ROM will not report error when attempting to write into locked OTP
             # In such case we substitute the original SUCCESS code with custom-made OTP_VERIFY_FAIL
-            self._status_code = StatusCode.OTP_VERIFY_FAIL.tag
+            self._status_code = StatusCode.OTP_VERIFY_FAIL
             return False
         return cmd_response.status == StatusCode.SUCCESS
 
@@ -1062,7 +1056,7 @@ class McuBoot:  # pylint: disable=too-many-public-methods
         if count not in (4, 8):
             raise SPSDKError("Invalid count of bytes. Must be 4 or 8")
         logger.info(f"CMD: FlashReadOnce(index={index}, bytes={count})")
-        cmd_packet = CmdPacket(CommandTag.FLASH_READ_ONCE, CommandFlag.NONE.tag, index, count)
+        cmd_packet = CmdPacket(CommandTag.FLASH_READ_ONCE, CommandFlag.NONE, index, count)
         cmd_response = self._process_cmd(cmd_packet)
         if cmd_response.status == StatusCode.SUCCESS:
             assert isinstance(cmd_response, FlashReadOnceResponse)
@@ -1081,7 +1075,7 @@ class McuBoot:  # pylint: disable=too-many-public-methods
             raise SPSDKError("Invalid length of data. Must be aligned to 4 or 8 bytes")
         logger.info(f"CMD: FlashProgramOnce(index={index!r}, data={data!r})")
         cmd_packet = CmdPacket(
-            CommandTag.FLASH_PROGRAM_ONCE, CommandFlag.NONE.tag, index, len(data), data=data
+            CommandTag.FLASH_PROGRAM_ONCE, CommandFlag.NONE, index, len(data), data=data
         )
         return self._process_cmd(cmd_packet).status == StatusCode.SUCCESS
 
@@ -1103,7 +1097,7 @@ class McuBoot:  # pylint: disable=too-many-public-methods
             f"CMD: FlashReadResource(address=0x{address:08X}, length={length}, option={option})"
         )
         cmd_packet = CmdPacket(
-            CommandTag.FLASH_READ_RESOURCE, CommandFlag.NONE.tag, address, length, option
+            CommandTag.FLASH_READ_RESOURCE, CommandFlag.NONE, address, length, option
         )
         cmd_response = self._process_cmd(cmd_packet)
         if cmd_response.status == StatusCode.SUCCESS:
@@ -1122,7 +1116,7 @@ class McuBoot:  # pylint: disable=too-many-public-methods
         :return: True if configuration was successful, False if any problem occurred.
         """
         logger.info(f"CMD: ConfigureMemory({mem_id}, address=0x{address:08X})")
-        cmd_packet = CmdPacket(CommandTag.CONFIGURE_MEMORY, CommandFlag.NONE.tag, mem_id, address)
+        cmd_packet = CmdPacket(CommandTag.CONFIGURE_MEMORY, CommandFlag.NONE, mem_id, address)
         return self._process_cmd(cmd_packet).status == StatusCode.SUCCESS
 
     def reliable_update(self, address: int) -> bool:
@@ -1135,13 +1129,13 @@ class McuBoot:  # pylint: disable=too-many-public-methods
         :return: True if the reliable update command was successful, False otherwise.
         """
         logger.info(f"CMD: ReliableUpdate(address=0x{address:08X})")
-        cmd_packet = CmdPacket(CommandTag.RELIABLE_UPDATE, CommandFlag.NONE.tag, address)
+        cmd_packet = CmdPacket(CommandTag.RELIABLE_UPDATE, CommandFlag.NONE, address)
         return self._process_cmd(cmd_packet).status == StatusCode.SUCCESS
 
     def generate_key_blob(
         self,
         dek_data: bytes,
-        key_sel: int = GenerateKeyBlobSelect.OPTMK.tag,
+        key_sel: int = GenerateKeyBlobSelect.OPTMK,
         count: int = 72,
     ) -> bytes | None:
         """Generate Key Blob.
@@ -1162,7 +1156,7 @@ class McuBoot:  # pylint: disable=too-many-public-methods
         cmd_response = self._process_cmd(
             CmdPacket(
                 CommandTag.GENERATE_KEY_BLOB,
-                CommandFlag.HAS_DATA_PHASE.tag,
+                CommandFlag.HAS_DATA_PHASE,
                 key_sel,
                 len(dek_data),
                 0,
@@ -1173,7 +1167,7 @@ class McuBoot:  # pylint: disable=too-many-public-methods
         if not self._send_data(CommandTag.GENERATE_KEY_BLOB, data_chunks):
             return None
         cmd_response = self._process_cmd(
-            CmdPacket(CommandTag.GENERATE_KEY_BLOB, CommandFlag.NONE.tag, key_sel, count, 1)
+            CmdPacket(CommandTag.GENERATE_KEY_BLOB, CommandFlag.NONE, key_sel, count, 1)
         )
         if cmd_response.status == StatusCode.SUCCESS:
             assert isinstance(cmd_response, ReadMemoryResponse)
@@ -1190,7 +1184,7 @@ class McuBoot:  # pylint: disable=too-many-public-methods
         """
         logger.info("CMD: [KeyProvisioning] Enroll")
         cmd_packet = CmdPacket(
-            CommandTag.KEY_PROVISIONING, CommandFlag.NONE.tag, KeyProvOperation.ENROLL.tag
+            CommandTag.KEY_PROVISIONING, CommandFlag.NONE, KeyProvOperation.ENROLL
         )
         return self._process_cmd(cmd_packet).status == StatusCode.SUCCESS
 
@@ -1207,8 +1201,8 @@ class McuBoot:  # pylint: disable=too-many-public-methods
         logger.info(f"CMD: [KeyProvisioning] SetIntrinsicKey(type={key_type}, key_size={key_size})")
         cmd_packet = CmdPacket(
             CommandTag.KEY_PROVISIONING,
-            CommandFlag.NONE.tag,
-            KeyProvOperation.SET_INTRINSIC_KEY.tag,
+            CommandFlag.NONE,
+            KeyProvOperation.SET_INTRINSIC_KEY,
             key_type,
             key_size,
         )
@@ -1226,8 +1220,8 @@ class McuBoot:  # pylint: disable=too-many-public-methods
         logger.info(f"CMD: [KeyProvisioning] WriteNonVolatileMemory(mem_id={mem_id})")
         cmd_packet = CmdPacket(
             CommandTag.KEY_PROVISIONING,
-            CommandFlag.NONE.tag,
-            KeyProvOperation.WRITE_NON_VOLATILE.tag,
+            CommandFlag.NONE,
+            KeyProvOperation.WRITE_NON_VOLATILE,
             mem_id,
         )
         return self._process_cmd(cmd_packet).status == StatusCode.SUCCESS
@@ -1244,8 +1238,8 @@ class McuBoot:  # pylint: disable=too-many-public-methods
         logger.info(f"CMD: [KeyProvisioning] ReadNonVolatileMemory(mem_id={mem_id})")
         cmd_packet = CmdPacket(
             CommandTag.KEY_PROVISIONING,
-            CommandFlag.NONE.tag,
-            KeyProvOperation.READ_NON_VOLATILE.tag,
+            CommandFlag.NONE,
+            KeyProvOperation.READ_NON_VOLATILE,
             mem_id,
         )
         return self._process_cmd(cmd_packet).status == StatusCode.SUCCESS
@@ -1263,8 +1257,8 @@ class McuBoot:  # pylint: disable=too-many-public-methods
         data_chunks = self._split_data(data=key_data)
         cmd_packet = CmdPacket(
             CommandTag.KEY_PROVISIONING,
-            CommandFlag.HAS_DATA_PHASE.tag,
-            KeyProvOperation.SET_USER_KEY.tag,
+            CommandFlag.HAS_DATA_PHASE,
+            KeyProvOperation.SET_USER_KEY,
             key_type,
             len(key_data),
         )
@@ -1286,8 +1280,8 @@ class McuBoot:  # pylint: disable=too-many-public-methods
         data_chunks = self._split_data(data=key_data)
         cmd_packet = CmdPacket(
             CommandTag.KEY_PROVISIONING,
-            CommandFlag.HAS_DATA_PHASE.tag,
-            KeyProvOperation.WRITE_KEY_STORE.tag,
+            CommandFlag.HAS_DATA_PHASE,
+            KeyProvOperation.WRITE_KEY_STORE,
             0,
             len(key_data),
         )
@@ -1307,7 +1301,7 @@ class McuBoot:  # pylint: disable=too-many-public-methods
         """
         logger.info("CMD: [KeyProvisioning] ReadKeyStore")
         cmd_packet = CmdPacket(
-            CommandTag.KEY_PROVISIONING, CommandFlag.NONE.tag, KeyProvOperation.READ_KEY_STORE.tag
+            CommandTag.KEY_PROVISIONING, CommandFlag.NONE, KeyProvOperation.READ_KEY_STORE
         )
         cmd_response = self._process_cmd(cmd_packet)
         if cmd_response.status == StatusCode.SUCCESS:
@@ -1331,7 +1325,7 @@ class McuBoot:  # pylint: disable=too-many-public-methods
         logger.info(f"CMD: LoadImage(length={len(data)})")
         data_chunks = self._split_data(data)
         # there's no command in this case
-        self._status_code = StatusCode.SUCCESS.tag
+        self._status_code = StatusCode.SUCCESS
         return self._send_data(CommandTag.NO_COMMAND, data_chunks, progress_callback)
 
     def tp_prove_genuinity(self, address: int, buffer_size: int) -> int | None:
@@ -1343,7 +1337,7 @@ class McuBoot:  # pylint: disable=too-many-public-methods
         :return: Operation result if prove genuinity operation is successfully completed.
         """
         return self._tp_prove_genuinity(
-            address=address, buffer_size=buffer_size, opcode=TrustProvOperation.PROVE_GENUINITY.tag
+            address=address, buffer_size=buffer_size, opcode=TrustProvOperation.PROVE_GENUINITY
         )
 
     def tp_prove_genuinity_hybrid(self, address: int, buffer_size: int) -> int | None:
@@ -1360,7 +1354,7 @@ class McuBoot:  # pylint: disable=too-many-public-methods
         return self._tp_prove_genuinity(
             address=address,
             buffer_size=buffer_size,
-            opcode=TrustProvOperation.PROVE_GENUINITY_HYBRID.tag,
+            opcode=TrustProvOperation.PROVE_GENUINITY_HYBRID,
         )
 
     def _tp_prove_genuinity(self, address: int, buffer_size: int, opcode: int) -> int | None:
@@ -1384,9 +1378,7 @@ class McuBoot:  # pylint: disable=too-many-public-methods
         address_msb = (address >> 32) & 0xFFFF_FFFF
         address_lsb = address & 0xFFFF_FFFF
         sentinel_cmd = _tp_sentinel_frame(opcode, args=[address_msb, address_lsb, buffer_size])
-        cmd_packet = CmdPacket(
-            CommandTag.TRUST_PROVISIONING, CommandFlag.NONE.tag, data=sentinel_cmd
-        )
+        cmd_packet = CmdPacket(CommandTag.TRUST_PROVISIONING, CommandFlag.NONE, data=sentinel_cmd)
         cmd_response = self._process_cmd(cmd_packet)
         if cmd_response.status == StatusCode.SUCCESS:
             assert isinstance(cmd_response, TrustProvisioningResponse)
@@ -1416,12 +1408,10 @@ class McuBoot:  # pylint: disable=too-many-public-methods
         address_lsb = address & 0xFFFF_FFFF
         stage_control = control << 8 | stage
         sentinel_cmd = _tp_sentinel_frame(
-            TrustProvOperation.ISP_SET_WRAPPED_DATA.tag,
+            TrustProvOperation.ISP_SET_WRAPPED_DATA,
             args=[stage_control, address_msb, address_lsb],
         )
-        cmd_packet = CmdPacket(
-            CommandTag.TRUST_PROVISIONING, CommandFlag.NONE.tag, data=sentinel_cmd
-        )
+        cmd_packet = CmdPacket(CommandTag.TRUST_PROVISIONING, CommandFlag.NONE, data=sentinel_cmd)
         cmd_response = self._process_cmd(cmd_packet)
         return cmd_response.status == StatusCode.SUCCESS
 
@@ -1442,7 +1432,7 @@ class McuBoot:  # pylint: disable=too-many-public-methods
         data_chunks = self._split_data(data=data)
         mem_id = _clamp_down_memory_id(memory_id=mem_id)
         cmd_packet = CmdPacket(
-            CommandTag.FUSE_PROGRAM, CommandFlag.HAS_DATA_PHASE.tag, address, len(data), mem_id
+            CommandTag.FUSE_PROGRAM, CommandFlag.HAS_DATA_PHASE, address, len(data), mem_id
         )
         cmd_response = self._process_cmd(cmd_packet)
         if cmd_response.status == StatusCode.SUCCESS:  # pragma: no cover
@@ -1464,7 +1454,7 @@ class McuBoot:  # pylint: disable=too-many-public-methods
         """
         logger.info(f"CMD: ReadFuse(address=0x{address:08X}, length={length}, mem_id={mem_id})")
         mem_id = _clamp_down_memory_id(memory_id=mem_id)
-        cmd_packet = CmdPacket(CommandTag.FUSE_READ, CommandFlag.NONE.tag, address, length, mem_id)
+        cmd_packet = CmdPacket(CommandTag.FUSE_READ, CommandFlag.NONE, address, length, mem_id)
         cmd_response = self._process_cmd(cmd_packet)
         if cmd_response.status == StatusCode.SUCCESS:  # pragma: no cover
             # command is not supported in any device, thus we can't measure coverage
@@ -1481,7 +1471,7 @@ class McuBoot:  # pylint: disable=too-many-public-methods
         :return: True if the life cycle update was successful, False otherwise.
         """
         logger.info(f"CMD: UpdateLifeCycle (life cycle=0x{life_cycle:02X})")
-        cmd_packet = CmdPacket(CommandTag.UPDATE_LIFE_CYCLE, CommandFlag.NONE.tag, life_cycle)
+        cmd_packet = CmdPacket(CommandTag.UPDATE_LIFE_CYCLE, CommandFlag.NONE, life_cycle)
         return self._process_cmd(cmd_packet).status == StatusCode.SUCCESS
 
     def ele_message(
@@ -1507,7 +1497,7 @@ class McuBoot:  # pylint: disable=too-many-public-methods
             )
         cmd_packet = CmdPacket(
             CommandTag.ELE_MESSAGE,
-            CommandFlag.NONE.tag,
+            CommandFlag.NONE,
             0,  # reserved for future use as a sub command ID or anything else
             cmdMsgAddr,
             cmdMsgCnt,
@@ -1543,8 +1533,8 @@ class McuBoot:  # pylint: disable=too-many-public-methods
         logger.info("CMD: [TrustProvisioning] OEM generate common keys")
         cmd_packet = CmdPacket(
             CommandTag.TRUST_PROVISIONING,
-            CommandFlag.NONE.tag,
-            TrustProvOperation.HSM_GEN_KEY.tag,
+            CommandFlag.NONE,
+            TrustProvOperation.HSM_GEN_KEY,
             key_type,
             reserved,
             key_blob_output_addr,
@@ -1592,8 +1582,8 @@ class McuBoot:  # pylint: disable=too-many-public-methods
         logger.info("CMD: [TrustProvisioning] OEM generate master share")
         cmd_packet = CmdPacket(
             CommandTag.TRUST_PROVISIONING,
-            CommandFlag.NONE.tag,
-            TrustProvOperation.OEM_GEN_MASTER_SHARE.tag,
+            CommandFlag.NONE,
+            TrustProvOperation.OEM_GEN_MASTER_SHARE,
             oem_share_input_addr,
             oem_share_input_size,
             oem_enc_share_output_addr,
@@ -1634,8 +1624,8 @@ class McuBoot:  # pylint: disable=too-many-public-methods
         )
         cmd_packet = CmdPacket(
             CommandTag.TRUST_PROVISIONING,
-            CommandFlag.NONE.tag,
-            TrustProvOperation.OEM_SET_MASTER_SHARE.tag,
+            CommandFlag.NONE,
+            TrustProvOperation.OEM_SET_MASTER_SHARE,
             oem_share_input_addr,
             oem_share_input_size,
             oem_enc_master_share_input_addr,
@@ -1667,13 +1657,13 @@ class McuBoot:  # pylint: disable=too-many-public-methods
         """
         logger.info("CMD: [TrustProvisioning] Creates the initial DICE CA keys")
         operation_tag = (
-            TrustProvOperation.OEM_GET_CUST_DICE_RESPONSE.tag
+            TrustProvOperation.OEM_GET_CUST_DICE_RESPONSE
             if mldsa
-            else TrustProvOperation.OEM_GET_CUST_CERT_DICE_PUK.tag
+            else TrustProvOperation.OEM_GET_CUST_CERT_DICE_PUK
         )
         cmd_packet = CmdPacket(
             CommandTag.TRUST_PROVISIONING,
-            CommandFlag.NONE.tag,
+            CommandFlag.NONE,
             operation_tag,
             oem_rkth_input_addr,
             oem_rkth_input_size,
@@ -1706,8 +1696,8 @@ class McuBoot:  # pylint: disable=too-many-public-methods
         logger.info("CMD: [TrustProvisioning] Creates DICE response for given challenge")
         cmd_packet = CmdPacket(
             CommandTag.TRUST_PROVISIONING,
-            CommandFlag.NONE.tag,
-            TrustProvOperation.OEM_GET_CUST_DICE_RESPONSE.tag,
+            CommandFlag.NONE,
+            TrustProvOperation.OEM_GET_CUST_DICE_RESPONSE,
             challenge_addr,
             challenge_size,
             response_addr,
@@ -1744,8 +1734,8 @@ class McuBoot:  # pylint: disable=too-many-public-methods
         logger.info("CMD: [TrustProvisioning] Store OEM common keys")
         cmd_packet = CmdPacket(
             CommandTag.TRUST_PROVISIONING,
-            CommandFlag.NONE.tag,
-            TrustProvOperation.HSM_STORE_KEY.tag,
+            CommandFlag.NONE,
+            TrustProvOperation.HSM_STORE_KEY,
             key_type,
             key_property,
             key_input_addr,
@@ -1791,8 +1781,8 @@ class McuBoot:  # pylint: disable=too-many-public-methods
         logger.info("CMD: [TrustProvisioning] Encrypt the given SB3 data block")
         cmd_packet = CmdPacket(
             CommandTag.TRUST_PROVISIONING,
-            CommandFlag.NONE.tag,
-            TrustProvOperation.HSM_ENC_BLOCK.tag,
+            CommandFlag.NONE,
+            TrustProvOperation.HSM_ENC_BLOCK,
             mfg_cust_mk_sk_0_blob_input_addr,
             mfg_cust_mk_sk_0_blob_input_size,
             kek_id,
@@ -1829,8 +1819,8 @@ class McuBoot:  # pylint: disable=too-many-public-methods
         logger.info("CMD: [TrustProvisioning] HSM ENC SIGN")
         cmd_packet = CmdPacket(
             CommandTag.TRUST_PROVISIONING,
-            CommandFlag.NONE.tag,
-            TrustProvOperation.HSM_ENC_SIGN.tag,
+            CommandFlag.NONE,
+            TrustProvOperation.HSM_ENC_SIGN,
             key_blob_input_addr,
             key_blob_input_size,
             block_data_input_addr,
@@ -1860,8 +1850,8 @@ class McuBoot:  # pylint: disable=too-many-public-methods
         logger.info("CMD: [TrustProvisioning] WPC GET ID")
         cmd_packet = CmdPacket(
             CommandTag.TRUST_PROVISIONING,
-            CommandFlag.NONE.tag,
-            TrustProvWpc.WPC_GET_ID.tag,
+            CommandFlag.NONE,
+            TrustProvWpc.WPC_GET_ID,
             wpc_id_blob_addr,
             wpc_id_blob_size,
         )
@@ -1887,8 +1877,8 @@ class McuBoot:  # pylint: disable=too-many-public-methods
         logger.info("CMD: [TrustProvisioning] NXP GET ID")
         cmd_packet = CmdPacket(
             CommandTag.TRUST_PROVISIONING,
-            CommandFlag.NONE.tag,
-            TrustProvWpc.NXP_GET_ID.tag,
+            CommandFlag.NONE,
+            TrustProvWpc.NXP_GET_ID,
             id_blob_addr,
             id_blob_size,
         )
@@ -1918,8 +1908,8 @@ class McuBoot:  # pylint: disable=too-many-public-methods
         logger.info("CMD: [TrustProvisioning] WPC INSERT CERT")
         cmd_packet = CmdPacket(
             CommandTag.TRUST_PROVISIONING,
-            CommandFlag.NONE.tag,
-            TrustProvWpc.WPC_INSERT_CERT.tag,
+            CommandFlag.NONE,
+            TrustProvWpc.WPC_INSERT_CERT,
             wpc_cert_addr,
             wpc_cert_len,
             ec_id_offset,
@@ -1951,8 +1941,8 @@ class McuBoot:  # pylint: disable=too-many-public-methods
         logger.info("CMD: [TrustProvisioning] WPC SIGN CSR-TBS DATA")
         cmd_packet = CmdPacket(
             CommandTag.TRUST_PROVISIONING,
-            CommandFlag.NONE.tag,
-            TrustProvWpc.WPC_SIGN_CSR.tag,
+            CommandFlag.NONE,
+            TrustProvWpc.WPC_SIGN_CSR,
             csr_tbs_addr,
             csr_tbs_len,
             signature_addr,
@@ -1983,8 +1973,8 @@ class McuBoot:  # pylint: disable=too-many-public-methods
         logger.info("CMD: [TrustProvisioning] DSC HSM CREATE SESSION")
         cmd_packet = CmdPacket(
             CommandTag.TRUST_PROVISIONING,
-            CommandFlag.NONE.tag,
-            TrustProvDevHsmDsc.DSC_HSM_CREATE_SESSION.tag,
+            CommandFlag.NONE,
+            TrustProvDevHsmDsc.DSC_HSM_CREATE_SESSION,
             oem_seed_input_addr,
             oem_seed_input_size,
             oem_share_output_addr,
@@ -2018,8 +2008,8 @@ class McuBoot:  # pylint: disable=too-many-public-methods
         logger.info("CMD: [TrustProvisioning] DSC HSM ENC BLK")
         cmd_packet = CmdPacket(
             CommandTag.TRUST_PROVISIONING,
-            CommandFlag.NONE.tag,
-            TrustProvDevHsmDsc.DSC_HSM_ENC_BLK.tag,
+            CommandFlag.NONE,
+            TrustProvDevHsmDsc.DSC_HSM_ENC_BLK,
             sbx_header_input_addr,
             sbx_header_input_size,
             block_num,
@@ -2051,8 +2041,8 @@ class McuBoot:  # pylint: disable=too-many-public-methods
         logger.info("CMD: [TrustProvisioning] DSC HSM ENC SIGN")
         cmd_packet = CmdPacket(
             CommandTag.TRUST_PROVISIONING,
-            CommandFlag.NONE.tag,
-            TrustProvDevHsmDsc.DSC_HSM_ENC_SIGN.tag,
+            CommandFlag.NONE,
+            TrustProvDevHsmDsc.DSC_HSM_ENC_SIGN,
             block_data_input_addr,
             block_data_input_size,
             signature_output_addr,
@@ -2074,7 +2064,7 @@ class McuBoot:  # pylint: disable=too-many-public-methods
         """
         logger.info("CMD: Getting FW version")
         cmd_packet = CmdPacket(
-            CommandTag.EL2GO, CommandFlag.NONE.tag, EL2GOCommandGroup.EL2GO_GET_FW_VERSION.tag
+            CommandTag.EL2GO, CommandFlag.NONE, EL2GOCommandGroup.EL2GO_GET_FW_VERSION
         )
         cmd_response = self._process_cmd(cmd_packet=cmd_packet)
         if isinstance(cmd_response, TrustProvisioningResponse):
@@ -2094,8 +2084,8 @@ class McuBoot:  # pylint: disable=too-many-public-methods
         logger.info("CMD: Device-based Close device")
         cmd_packet = CmdPacket(
             CommandTag.EL2GO,
-            CommandFlag.NONE.tag,
-            EL2GOCommandGroup.EL2GO_CLOSE_DEVICE.tag,
+            CommandFlag.NONE,
+            EL2GOCommandGroup.EL2GO_CLOSE_DEVICE,
             address,
             dry_run,
         )
@@ -2129,8 +2119,8 @@ class McuBoot:  # pylint: disable=too-many-public-methods
         logger.info("CMD: Batch Trust Provisioning")
         cmd_packet = CmdPacket(
             CommandTag.EL2GO,
-            CommandFlag.NONE.tag,
-            EL2GOCommandGroup.EL2GO_BATCH_TP.tag,
+            CommandFlag.NONE,
+            EL2GOCommandGroup.EL2GO_BATCH_TP,
             data_address,
             dry_run,
             report_address,
@@ -2143,11 +2133,11 @@ class McuBoot:  # pylint: disable=too-many-public-methods
         assert isinstance(cmd_response, TrustProvisioningResponse)
 
         status_code = cmd_response.values[0] if cmd_response.values else None
-        if status_code != StatusCode.EL2GO_PROV_SUCCESS.tag:
+        if status_code != StatusCode.EL2GO_PROV_SUCCESS:
             return status_code, None
 
         # no data phase
-        if cmd_response.header.flags != CommandFlag.HAS_DATA_PHASE.tag:
+        if cmd_response.header.flags != CommandFlag.HAS_DATA_PHASE:
             return status_code, cmd_response.get_payload_data(offset=1)
 
         # data is coming in data phase

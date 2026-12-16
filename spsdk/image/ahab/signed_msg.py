@@ -27,6 +27,7 @@ from typing import Any, TypeAlias
 
 from typing_extensions import Self
 
+from spsdk.crypto.hash import EnumHashAlgorithm, get_hash
 from spsdk.crypto.hkdf import hkdf
 from spsdk.crypto.keys import PrivateKeyEcc, PublicKeyEcc
 from spsdk.ele.ele_constants import SecureBootCryptoMode
@@ -162,6 +163,7 @@ class Message(Container):
 
     UNIQUE_ID_LEN = 8
     TAG = 0
+    HEADER_FLAGS = 0
     PAYLOAD_LENGTH = 0
 
     def __init__(
@@ -173,7 +175,7 @@ class Message(Container):
         cmd: int = 0,
         unique_id: bytes | None = None,
         unique_id_len: int = UNIQUE_ID_LEN,
-        header_flags: int = 0,
+        header_flags: int = HEADER_FLAGS,
     ) -> None:
         """Initialize signed message for EdgeLock device communication.
 
@@ -527,7 +529,7 @@ class MessageReturnLifeCycle(Message):
     :cvar PAYLOAD_LENGTH: Fixed payload length in bytes.
     """
 
-    TAG = MessageCommands.RETURN_LIFECYCLE_UPDATE_REQ.tag
+    TAG = MessageCommands.RETURN_LIFECYCLE_UPDATE_REQ
     PAYLOAD_LENGTH = 4
 
     def __init__(
@@ -539,7 +541,7 @@ class MessageReturnLifeCycle(Message):
         unique_id: bytes | None = None,
         unique_id_len: int = Message.UNIQUE_ID_LEN,
         life_cycle: int = 0,
-        header_flags: int = 0,
+        header_flags: int = Message.HEADER_FLAGS,
     ) -> None:
         """Initialize AHAB signed message for EdgeLock device communication.
 
@@ -681,7 +683,7 @@ class MessageForwardBootCrypto(Message):
     :cvar PAYLOAD_LENGTH: Fixed payload length in bytes.
     """
 
-    TAG = MessageCommands.FORWARD_BOOT_CRYPTO_REQ.tag
+    TAG = MessageCommands.FORWARD_BOOT_CRYPTO_REQ
     PAYLOAD_LENGTH = 4
 
     def __init__(
@@ -693,7 +695,7 @@ class MessageForwardBootCrypto(Message):
         unique_id: bytes | None = None,
         unique_id_len: int = Message.UNIQUE_ID_LEN,
         secure_boot_crypto_mode: SecureBootCryptoMode = SecureBootCryptoMode.HYBRID,
-        header_flags: int = 0,
+        header_flags: int = Message.HEADER_FLAGS,
     ) -> None:
         """Initialize AHAB signed message for EdgeLock device communication.
 
@@ -745,9 +747,7 @@ class MessageForwardBootCrypto(Message):
         :return: Bytes representation of message payload containing the secure boot
             crypto magic value.
         """
-        return self.secure_boot_crypto_mode.tag.to_bytes(
-            length=4, byteorder=Endianness.LITTLE.value
-        )
+        return self.secure_boot_crypto_mode.to_bytes(length=4, byteorder=Endianness.LITTLE.value)
 
     def parse_payload(self, data: bytes) -> None:
         """Parse payload data and extract secure boot crypto mode.
@@ -840,7 +840,7 @@ class MessageWriteSecureFuse(Message):
     :cvar PAYLOAD_FORMAT: Binary format specification for message payload.
     """
 
-    TAG = MessageCommands.WRITE_SEC_FUSE_REQ.tag
+    TAG = MessageCommands.WRITE_SEC_FUSE_REQ
     PAYLOAD_FORMAT = LITTLE_ENDIAN + UINT16 + UINT8 + UINT8
 
     def __init__(
@@ -855,7 +855,7 @@ class MessageWriteSecureFuse(Message):
         length: int = 0,
         flags: int = 0,
         data: list[int] | None = None,
-        header_flags: int = 0,
+        header_flags: int = Message.HEADER_FLAGS,
     ) -> None:
         """Initialize EdgeLock signed message for device communication.
 
@@ -1045,16 +1045,21 @@ class MessageKeyStoreReprovisioningEnable(Message):
     :cvar TAG: Message command tag identifier.
     :cvar PAYLOAD_LENGTH: Fixed payload length in bytes.
     :cvar PAYLOAD_FORMAT: Binary format specification for payload structure.
-    :cvar FLAGS: HSM storage flags configuration.
-    :cvar TARGET: Target ELE (EdgeLock Enclave) identifier.
+    :cvar KEYSTORE_TYPE_HSM: Key store type flag value for HSM key store.
+    :cvar KEYSTORE_TYPE_SHE: Key store type flag value for V2X SHE key store.
+    :cvar TARGET_ELE: Target value for ELE enclave.
+    :cvar TARGET_V2X: Target value for V2X enclave.
     """
 
-    TAG = MessageCommands.KEYSTORE_REPROVISIONING_ENABLE_REQ.tag
+    TAG = MessageCommands.KEYSTORE_REPROVISIONING_ENABLE_REQ
+    HEADER_FLAGS = 0x1  # SAB API
     PAYLOAD_LENGTH = 12
     PAYLOAD_FORMAT = LITTLE_ENDIAN + UINT8 + UINT8 + UINT16 + UINT32 + UINT32
 
-    FLAGS = 0  # 0 : HSM storage.
-    TARGET = 0  # Target ELE
+    KEYSTORE_TYPE_HSM = 0
+    KEYSTORE_TYPE_SHE = 1
+    TARGET_ELE = 0
+    TARGET_V2X = 1
 
     def __init__(
         self,
@@ -1066,7 +1071,9 @@ class MessageKeyStoreReprovisioningEnable(Message):
         unique_id_len: int = Message.UNIQUE_ID_LEN,
         monotonic_counter: int = 0,
         user_sab_id: int = 0,
-        header_flags: int = 1,
+        flags: int = KEYSTORE_TYPE_HSM,
+        target: int = TARGET_ELE,
+        header_flags: int = HEADER_FLAGS,
     ) -> None:
         """Initialize key store reprovisioning enable signed message.
 
@@ -1082,7 +1089,9 @@ class MessageKeyStoreReprovisioningEnable(Message):
         :param unique_id_len: UUID length in bytes (8 or 16), defaults to 8 bytes
         :param monotonic_counter: Monotonic counter value, defaults to 0
         :param user_sab_id: User SAB identifier, defaults to 0
-        :param flags: Message flags
+        :param flags: Key store type flag (0: HSM, 1: SHE), defaults to 0
+        :param target: Key store manager target (0: ELE, 1: V2X), defaults to 0
+        :param header_flags: Command context flags, defaults to 1 (SAB API)
         """
         super().__init__(
             family=family,
@@ -1094,8 +1103,8 @@ class MessageKeyStoreReprovisioningEnable(Message):
             unique_id_len=unique_id_len,
             header_flags=header_flags,
         )
-        self.flags = self.FLAGS
-        self.target = self.TARGET
+        self.flags = flags
+        self.target = target
         self.reserved = RESERVED
         self.monotonic_counter = monotonic_counter
         self.user_sab_id = user_sab_id
@@ -1140,8 +1149,12 @@ class MessageKeyStoreReprovisioningEnable(Message):
         :return: Verifier object containing verification results for all message properties.
         """
         ret = super().verify()
-        ret.add_record("Flags", self.flags == self.FLAGS, self.flags)
-        ret.add_record("Target", self.target == self.TARGET, self.target)
+        ret.add_record_bit_range("Flags", self.flags, 8)
+        ret.add_record(
+            "Flags", self.flags in [self.KEYSTORE_TYPE_HSM, self.KEYSTORE_TYPE_SHE], self.flags
+        )
+        ret.add_record_bit_range("Target", self.target, 8)
+        ret.add_record("Target", self.target in [self.TARGET_ELE, self.TARGET_V2X], self.target)
         ret.add_record("Reserved", self.reserved == RESERVED, self.reserved)
         ret.add_record_range("Monotonic counter", self.monotonic_counter)
         ret.add_record_bit_range("User SAB ID", self.user_sab_id)
@@ -1156,6 +1169,8 @@ class MessageKeyStoreReprovisioningEnable(Message):
         :return: Formatted string representation of the signed message.
         """
         ret = super().__str__() + "\n"
+        ret += f"  Key store flags:         0x{self.flags:02X}, {self.flags}\n"
+        ret += f"  Key store target:        0x{self.target:02X}, {self.target}\n"
         ret += (
             f"  Monotonic counter value: 0x{self.monotonic_counter:08X}, {self.monotonic_counter}\n"
         )
@@ -1189,6 +1204,8 @@ class MessageKeyStoreReprovisioningEnable(Message):
         )
 
         keystore_repr_en = command.get_config("KEYSTORE_REPROVISIONING_ENABLE_REQ")
+        flags = keystore_repr_en.get_int("flags", cls.KEYSTORE_TYPE_HSM)
+        target = keystore_repr_en.get_int("target", cls.TARGET_ELE)
         monotonic_counter = keystore_repr_en.get_int("monotonic_counter", 0)
         user_sab_id = keystore_repr_en.get_int("user_sab_id", 0)
         return cls(
@@ -1198,6 +1215,8 @@ class MessageKeyStoreReprovisioningEnable(Message):
             issue_date=issue_date,
             unique_id=uuid,
             unique_id_len=base_cls.UNIQUE_ID_LEN,
+            flags=flags,
+            target=target,
             monotonic_counter=monotonic_counter,
             user_sab_id=user_sab_id,
             header_flags=header_flags,
@@ -1214,6 +1233,8 @@ class MessageKeyStoreReprovisioningEnable(Message):
         cfg = self._create_general_config()
         keystore_repr_en_cfg: dict[str, Any] = {}
         cmd_cfg = {}
+        keystore_repr_en_cfg["flags"] = f"0x{self.flags:02X}"
+        keystore_repr_en_cfg["target"] = f"0x{self.target:02X}"
         keystore_repr_en_cfg["monotonic_counter"] = f"0x{self.monotonic_counter:08X}"
         keystore_repr_en_cfg["user_sab_id"] = f"0x{self.user_sab_id:08X}"
 
@@ -1239,7 +1260,8 @@ class MessageKeyExchange(Message):
     :cvar PAYLOAD_FORMAT: Binary format specification for message serialization.
     """
 
-    TAG = MessageCommands.KEY_EXCHANGE_REQ.tag
+    TAG = MessageCommands.KEY_EXCHANGE_REQ
+    HEADER_FLAGS = 0x1  # SAB API
     PAYLOAD_LENGTH = 27 * 4
     PAYLOAD_VERSION = 0x07
     PAYLOAD_FORMAT = (
@@ -1284,10 +1306,11 @@ class MessageKeyExchange(Message):
         derived_key_id: int = 0,
         private_key_id: int = 0,
         input_peer_public_key_digest: bytes = b"",
+        input_user_fixed_info: bytes = b"",
         input_user_fixed_info_digest: bytes = b"",
         oem_private_key: PrivateKeyEcc | None = None,
         nxp_prod_ka_pub: PublicKeyEcc | None = None,
-        header_flags: int = 0,
+        header_flags: int = HEADER_FLAGS,
     ) -> None:
         """Initialize key exchange signed message with ECDH support.
 
@@ -1328,8 +1351,8 @@ class MessageKeyExchange(Message):
             process, defaults to 0.
         :param input_peer_public_key_digest: Input peer public key digest buffer (SHA256),
             defaults to empty bytes.
-        :param input_user_fixed_info_digest: Input user fixed info digest buffer (SHA256),
-            defaults to empty bytes.
+        :param input_user_fixed_info: Input user fixed info in plain, defaults to empty bytes.
+        :param input_user_fixed_info_digest: No longer used!
         :param oem_private_key: OEM P256 private key for ECDH, defaults to None.
         :param nxp_prod_ka_pub: NXP production key agreement public key, defaults to None.
         :param header_flags: Flags for additional control, defaults to 0.
@@ -1359,7 +1382,17 @@ class MessageKeyExchange(Message):
         self.derived_key_lifecycle = derived_key_lifecycle
         self.derived_key_id = derived_key_id
         self.private_key_id = private_key_id
-        self.input_user_fixed_info_digest = input_user_fixed_info_digest
+        self.input_user_fixed_info = input_user_fixed_info
+        if input_user_fixed_info_digest:
+            raise SPSDKError(
+                "The `input_user_fixed_info_digest` is no longer used, please update your code "
+                "to use `input_user_fixed_info` instead."
+            )
+        self.user_fixed_info_digest = (
+            get_hash(input_user_fixed_info, EnumHashAlgorithm.SHA256)
+            if input_user_fixed_info and input_user_fixed_info != bytes(len(input_user_fixed_info))
+            else bytes(32)
+        )
 
         # ECDH specific attributes
         self.oem_private_key = oem_private_key
@@ -1409,11 +1442,11 @@ class MessageKeyExchange(Message):
             mk_sk_salt = (
                 self.input_peer_public_key_digest if (self.salt_flags & 0x01) else bytes(32)
             )
-            # Use user-provided fixed info digest as HKDF info if non-zero
+            # Use user-provided fixed info as HKDF info if non-zero
             mk_sk_info = (
-                self.input_user_fixed_info_digest
-                if self.input_user_fixed_info_digest
-                and self.input_user_fixed_info_digest != bytes(32)
+                self.input_user_fixed_info
+                if self.input_user_fixed_info
+                and self.input_user_fixed_info != bytes(len(self.input_user_fixed_info))
                 else b""
             )
 
@@ -1495,26 +1528,26 @@ class MessageKeyExchange(Message):
         """
         derived_key_usage = 0
         for usage in self.derived_key_usage:
-            derived_key_usage |= usage.tag
+            derived_key_usage |= usage
         return pack(
             self.PAYLOAD_FORMAT,
             self.tag,
             self.version,
             self.reserved,
             self.key_store_id,
-            self.key_exchange_algorithm.tag,
+            self.key_exchange_algorithm,
             self.derived_key_grp,
             self.salt_flags,
-            self.derived_key_type.tag,
+            self.derived_key_type,
             self.derived_key_size_bits,
-            self.derived_key_lifetime.tag,
+            self.derived_key_lifetime,
             derived_key_usage,
-            self.derived_key_permitted_algorithm.tag,
-            self.derived_key_lifecycle.tag,
+            self.derived_key_permitted_algorithm,
+            self.derived_key_lifecycle,
             self.derived_key_id,
             self.private_key_id,
             self.input_peer_public_key_digest,
-            self.input_user_fixed_info_digest,
+            self.user_fixed_info_digest,
         )
 
     def parse_payload(self, data: bytes) -> None:
@@ -1542,7 +1575,7 @@ class MessageKeyExchange(Message):
             self.derived_key_id,
             self.private_key_id,
             input_peer_public_key_digest,
-            input_user_fixed_info_digest,
+            user_fixed_info_digest,
         ) = unpack(self.PAYLOAD_FORMAT, data[: self.PAYLOAD_LENGTH])
 
         # Do some post process
@@ -1555,7 +1588,8 @@ class MessageKeyExchange(Message):
         self.derived_key_lifecycle = LifeCycle.from_tag(derived_key_lifecycle)
 
         self.input_peer_public_key_digest = input_peer_public_key_digest
-        self.input_user_fixed_info_digest = input_user_fixed_info_digest
+        self.input_user_fixed_info = b""
+        self.user_fixed_info_digest = user_fixed_info_digest
         self.derived_key_usage.clear()
         for tag in KeyUsage.tags():
             if tag & derived_key_usage:
@@ -1590,13 +1624,13 @@ class MessageKeyExchange(Message):
         ret.add_record_range("Private key ID", self.private_key_id)
         ret.add_record_bytes(
             "Input peer public key digest",
-            self.input_user_fixed_info_digest,
+            self.input_peer_public_key_digest,
             min_length=32,
             max_length=32,
         )
         ret.add_record_bytes(
-            "Input user public fixed info digest",
-            self.input_peer_public_key_digest,
+            "User fixed info digest",
+            self.user_fixed_info_digest,
             min_length=32,
             max_length=32,
         )
@@ -1650,7 +1684,8 @@ class MessageKeyExchange(Message):
         ret += f"  Derived key ID value: 0x{self.derived_key_id:08X}, {self.derived_key_id}\n"
         ret += f"  Private key ID value: 0x{self.private_key_id:08X}, {self.private_key_id}\n"
         ret += f"  Input peer public key digest value: {self.input_peer_public_key_digest.hex()}\n"
-        ret += f"  Input user public fixed info digest value: {self.input_peer_public_key_digest.hex()}\n"
+        ret += f"  Input user fixed info: {self.input_user_fixed_info.hex()}\n"
+        ret += f"  User fixed info digest: {self.user_fixed_info_digest.hex()}\n"
 
         # Add ECDH information
         if self.oem_private_key:
@@ -1722,9 +1757,12 @@ class MessageKeyExchange(Message):
         input_peer_public_key_digest = key_exchange.load_symmetric_key(
             "input_peer_public_key_digest", expected_size=32, default=bytes(32)
         )
-        input_user_fixed_info_digest = key_exchange.load_symmetric_key(
-            "input_user_fixed_info_digest", expected_size=32, default=bytes(32)
-        )
+        input_user_fixed_info = key_exchange.get_bytes("input_user_fixed_info", default=b"")
+        if "input_user_fixed_info_digest" in key_exchange.keys():
+            raise SPSDKError(
+                "The `input_user_fixed_info_digest` is no longer used, please modify the "
+                "template to use `input_user_fixed_info` instead."
+            )
 
         # Load ECDH parameters if provided
         oem_private_key = None
@@ -1745,9 +1783,6 @@ class MessageKeyExchange(Message):
                 + f" during config loading {input_peer_public_key_digest.hex()}"
             )
             logger.info(msg)
-            input_user_fixed_info_digest = key_exchange.load_symmetric_key(
-                "input_user_fixed_info_digest", expected_size=32, default=bytes(32)
-            )
 
         if "nxp_prod_ka_pub" in key_exchange:
             nxp_prod_ka_pub = PublicKeyEcc.load(key_exchange.get_input_file_name("nxp_prod_ka_pub"))
@@ -1772,7 +1807,7 @@ class MessageKeyExchange(Message):
             derived_key_id=derived_key_id,
             private_key_id=private_key_id,
             input_peer_public_key_digest=input_peer_public_key_digest,
-            input_user_fixed_info_digest=input_user_fixed_info_digest,
+            input_user_fixed_info=input_user_fixed_info,
             oem_private_key=oem_private_key,
             nxp_prod_ka_pub=nxp_prod_ka_pub,
             header_flags=header_flags,
@@ -1815,10 +1850,8 @@ class MessageKeyExchange(Message):
         key_exchange_cfg["derived_key_id"] = self.derived_key_id
         key_exchange_cfg["private_key_id"] = self.private_key_id
         key_exchange_cfg["input_peer_public_key_digest"] = self.input_peer_public_key_digest.hex()
-        key_exchange_cfg["input_user_fixed_info_digest"] = (
-            self.input_user_fixed_info_digest.hex()
-            if self.input_user_fixed_info_digest
-            else bytes(32).hex()
+        key_exchange_cfg["input_user_fixed_info"] = (
+            f"0x{self.user_fixed_info_digest.hex()}" if self.user_fixed_info_digest else b"".hex()
         )
         cmd_cfg[MessageCommands.get_label(self.TAG)] = key_exchange_cfg
         cfg["command"] = cmd_cfg
@@ -1907,7 +1940,7 @@ class MessageDat(Message):
     :cvar CHALLENGE_VECTOR_LEN: Length of the challenge vector in bytes.
     """
 
-    TAG = MessageCommands.DAT_AUTHENTICATION_REQ.tag
+    TAG = MessageCommands.DAT_AUTHENTICATION_REQ
     PAYLOAD_LENGTH = 32 + 2
     CHALLENGE_VECTOR_LEN = 32
 
@@ -1921,7 +1954,7 @@ class MessageDat(Message):
         unique_id_len: int = Message.UNIQUE_ID_LEN,
         challenge_vector: bytes = bytes(32),
         authentication_beacon: int = 0,
-        header_flags: int = 0,
+        header_flags: int = Message.HEADER_FLAGS,
     ) -> None:
         """Initialize Message for EdgeLock device communication.
 
@@ -2158,7 +2191,7 @@ class SignedMessageContainer(AHABContainerBase):
     :cvar ENCRYPT_IV_LEN: Length of encryption initialization vector (32 bytes).
     """
 
-    TAG = SignedMessageTags.SIGNED_MSG.tag
+    TAG = SignedMessageTags.SIGNED_MSG
     ENCRYPT_IV_LEN = 32
     NAME = "Signed Message"
     SIGNATURE_BLOCK = SignatureBlock
@@ -2535,7 +2568,7 @@ class SignedMessageContainerV2(SignedMessageContainer):
             cas_value = (
                 AHABContainerV2.FlagsCheckAllSignatures.from_attr(
                     config.get("check_all_signatures")
-                ).tag
+                )
                 << self.FLAGS_CHECK_ALL_SIGNATURES_OFFSET
             )
             self.flags = (self.flags & ~cas_mask) | cas_value
@@ -3104,6 +3137,22 @@ class SignedMessage(FeatureBaseClass):
                 "oneOf"
             ]:
                 cmd_sch["skip_in_template"] = bool(message.label not in cmd_sch["properties"])
+            if message == MessageCommands.RETURN_LIFECYCLE_UPDATE_REQ:
+                message_sch = val_schemas[1]["properties"]["message"]
+                required_fields = list(message_sch.get("required", []))
+                if "uuid" not in required_fields:
+                    required_fields.append("uuid")
+                message_sch["required"] = required_fields
+                message_sch["properties"]["uuid"]["description"] = (
+                    "Unique identifier of the chip. It could be retrieved by BLHOST command from "
+                    "chip or also the debug authentication protocol could provide this value. Hex "
+                    "string format (hexadecimal string without '0x')."
+                )
+
+            msg_cls = Message.get_message_class(message.label)
+            val_schemas[1]["properties"]["message"]["properties"]["flags"][
+                "template_value"
+            ] = msg_cls.HEADER_FLAGS
 
         return CommentedConfig(
             f"Signed message Configuration template for {family}.", val_schemas

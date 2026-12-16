@@ -27,7 +27,7 @@ outputImageExecutionTarget: xip
 outputImageAuthenticationType: signed
 # ---------------------------------------===== Output Image name [Required] =====---------------------------------------
 # Description: The path for result binary file.
-masterBootOutputFile: ./workspace/output_images/mcxn556s/signed_mbi.bin
+masterBootOutputFile: ./workspace/output_images/mcxn556s/signed_mbi_ecc384_mldsa87.bin
 # ------------------------------------===== Plain application image [Required] =====------------------------------------
 # Description: The input application image to by modified to Master Boot Image.
 inputImageFile: ./workspace/input_images/mcxn556s_led_blinky_unaligned.bin
@@ -65,12 +65,12 @@ used_srk_id: 0
 # Description: Signature provider configuration in format 'type=<identifier>;<key1>=<value1>;<key2>=<value2>' or a
 # private key used for sign the container header. Header can be signed by SRK. The referenced SRK must not have been
 # revoked.
-signer: ../../_data/keys/ecc256/srk0_ecc256.pem
+signer: ../../_data/keys/ecc384/srk0_ecc384.pem
 # ---------------------===== AHAB container signer for second signature (PQC only) [Optional] =====---------------------
 # Description: Signature provider configuration in format 'type=<identifier>;<key1>=<value1>;<key2>=<value2>' or a
 # private key used for second sign (PQC only) of the container header. Header can be signed by SRK. The referenced SRK
 # must not have been revoked.
-signer_#2: ../../_data/keys/mldsa65/srk0_mldsa65_native.pem
+signer_#2: ../../_data/keys/mldsa87/srk0_mldsa87_native.pem
 
 # ======================================================================================================================
 #                                         == Configuration of AHAB SRK table ==
@@ -84,10 +84,10 @@ srk_table:
   # sha3_512, sm3. Supported key sizes/curves: prime256v1, sec384r1, sec512r1, rsa2048, rsa4096, dilithium3, sm2.
   # Certificate may be of Certificate Authority. Dilithium algorithms are supported just in new type of AHAB container
   srk_array:
-    - ../../_data/keys/ecc256/srk0_ecc256.pub
-    - ../../_data/keys/ecc256/srk1_ecc256.pub
-    - ../../_data/keys/ecc256/srk2_ecc256.pub
-    - ../../_data/keys/ecc256/srk3_ecc256.pub
+    - ../../_data/keys/ecc384/srk0_ecc384.pub
+    - ../../_data/keys/ecc384/srk1_ecc384.pub
+    - ../../_data/keys/ecc384/srk2_ecc384.pub
+    - ../../_data/keys/ecc384/srk3_ecc384.pub
 
   # ====================================================================================================================
   #                  == Configuration of AHAB SRK table in case that the double signing (ECC + PQC) ==
@@ -99,10 +99,10 @@ srk_table:
     # algorithms are: Dilithium level 3. Supported hash algorithms: sha3_256, sha3_384, sha3_512. Certificate may be of
     # Certificate Authority.
     srk_array:
-      - ../../_data/keys/mldsa65/srk0_mldsa65_native.pub
-      - ../../_data/keys/mldsa65/srk1_mldsa65_native.pub
-      - ../../_data/keys/mldsa65/srk2_mldsa65_native.pub
-      - ../../_data/keys/mldsa65/srk3_mldsa65_native.pub
+      - ../../_data/keys/mldsa87/srk0_mldsa87_native.pub
+      - ../../_data/keys/mldsa87/srk1_mldsa87_native.pub
+      - ../../_data/keys/mldsa87/srk2_mldsa87_native.pub
+      - ../../_data/keys/mldsa87/srk3_mldsa87_native.pub
 
 # ======================================================================================================================
 #              == Optional configuration of AHAB Container Certificate (if not used, erase the section) ==

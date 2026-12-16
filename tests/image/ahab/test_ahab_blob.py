@@ -16,6 +16,7 @@ from spsdk.image.ahab.ahab_blob import AhabBlob, AhabBlobOffline
 from spsdk.image.ahab.ahab_data import DebugEnable, KeyblobLifeCycle
 from spsdk.utils.config import Config
 from spsdk.utils.family import FamilyRevision
+from spsdk.utils.verifier import VerifierRecord, VerifierResult
 
 # ---------------------------------------------------------------------------
 # Shared test constants
@@ -47,7 +48,7 @@ def test_ahab_blob_default_init() -> None:
     assert blob.flags == AhabBlob.FLAGS_DFLT
     assert blob.mode == 0
     assert blob.algorithm == KeyBlobEncryptionAlgorithm.AES_CBC
-    assert blob._size == 0
+    assert blob.size == 0
     assert blob.dek_keyblob == b""
 
 
@@ -65,7 +66,7 @@ def test_ahab_blob_custom_init() -> None:
         key_identifier=0xABCD,
     )
     assert blob.flags == 0x81
-    assert blob._size == 128
+    assert blob.size == 128
     assert blob.dek == dek
     assert blob.dek_keyblob == keyblob
     assert blob.key_identifier == 0xABCD
@@ -112,6 +113,102 @@ def test_ahab_blob_len() -> None:
     """Test AhabBlob __len__ returns the correct length."""
     blob = AhabBlob(size=128, dek_keyblob=bytes(48 + 16))
     assert len(blob) == blob.length
+    assert len(blob) == len(blob.export())
+    assert int.from_bytes(blob.export()[1:3], "little") == len(blob)
+
+
+def test_ahab_blob_len_uses_actual_keyblob_length() -> None:
+    """Test AhabBlob length follows the supplied keyblob, not the declared key size."""
+    blob = AhabBlob(size=0, dek_keyblob=bytes(72))
+    exported = blob.export()
+    assert len(exported) == AhabBlob.fixed_length() + len(blob.dek_keyblob)
+    assert int.from_bytes(exported[1:3], "little") == len(exported)
+    assert exported[AhabBlob.fixed_length() :] == blob.dek_keyblob
+    assert AhabBlob.parse(exported).size == 0
+
+
+def test_ahab_blob_len_updates_after_keyblob_replacement() -> None:
+    """Test AhabBlob length updates when the keyblob is replaced."""
+    blob = AhabBlob(size=256, dek_keyblob=bytes(AhabBlob.compute_keyblob_size(256)))
+    blob.dek_keyblob = bytes(64)
+    assert len(blob) == len(blob.export())
+    assert int.from_bytes(blob.export()[1:3], "little") == len(blob)
+
+
+def test_ahab_blob_len_without_keyblob_is_header_only() -> None:
+    """Test AhabBlob without a keyblob has the header-only length."""
+    blob = AhabBlob(size=128)
+    exported = blob.export()
+    assert len(blob) == AhabBlob.fixed_length()
+    assert len(exported) == AhabBlob.fixed_length()
+    assert int.from_bytes(exported[1:3], "little") == AhabBlob.fixed_length()
+
+
+def test_ahab_blob_parse_ignores_trailing_bytes() -> None:
+    """Test AhabBlob.parse() takes the length from the header and ignores trailing data."""
+    blob = AhabBlob.parse(VALID_KEYBLOB_128 + bytes(16))
+    assert blob.length == len(VALID_KEYBLOB_128)
+    assert blob.dek_keyblob == VALID_KEYBLOB_128[AhabBlob.fixed_length() :]
+    assert blob.export() == VALID_KEYBLOB_128
+
+
+@pytest.mark.parametrize("value", AhabBlob.SUPPORTED_KEY_SIZES)
+def test_ahab_blob_size_property(value: int) -> None:
+    """Test AhabBlob size property getter and setter.
+
+    :param value: Supported key size in bits assigned through the setter.
+    """
+    blob = AhabBlob(size=128)
+    assert blob.size == 128
+    blob.size = value
+    assert blob.size == value
+
+
+@pytest.mark.parametrize("size", [1, -8])
+def test_ahab_blob_verify_rejects_invalid_key_size(size: int) -> None:
+    """Test AhabBlob.verify() reports an unsupported key size set through the property.
+
+    :param size: Unsupported key size in bits.
+    """
+    blob = AhabBlob(size=128, dek_keyblob=bytes(AhabBlob.compute_keyblob_size(128)))
+    blob.size = size
+    record = next(
+        r for r in blob.verify().records if isinstance(r, VerifierRecord) and r.name == "Key size"
+    )
+    assert record.result == VerifierResult.ERROR
+
+
+def test_ahab_blob_size_decoupled_from_keyblob() -> None:
+    """Test AhabBlob size and dek_keyblob/length are updated independently."""
+    blob = AhabBlob(size=128, dek_keyblob=bytes(64))
+    keyblob = blob.dek_keyblob
+    length = blob.length
+    blob.size = 256
+    assert blob.dek_keyblob == keyblob
+    assert blob.length == length
+    blob.dek_keyblob = bytes(80)
+    assert blob.size == 256
+    assert blob.length == AhabBlob.fixed_length() + 80
+
+
+@pytest.mark.parametrize("size", [128, 192, 256])
+def test_ahab_blob_size_export_header(size: int) -> None:
+    """Test AhabBlob export_header encodes the size set through the property.
+
+    :param size: Key size in bits assigned through the setter.
+    """
+    blob = AhabBlob(size=128, dek_keyblob=bytes(64))
+    blob.size = size
+    assert blob.export_header()[5] == size // 8
+
+
+def test_ahab_blob_size_verify_mismatch_and_fix() -> None:
+    """Test AhabBlob.verify() reflects size changes made through the property."""
+    blob = AhabBlob(flags=0x80, size=128, dek=bytes(16), dek_keyblob=bytes(64))
+    blob.size = 256
+    assert blob.verify().has_errors
+    blob.size = 128
+    assert not blob.verify().has_errors
 
 
 def test_ahab_blob_compute_keyblob_size() -> None:
@@ -133,7 +230,7 @@ def test_ahab_blob_export_roundtrip() -> None:
     data = blob.export()
     parsed = AhabBlob.parse(data)
     assert parsed.flags == blob.flags
-    assert parsed._size == blob._size
+    assert parsed.size == blob.size
     assert parsed.dek_keyblob == blob.dek_keyblob
     assert parsed.export() == data
 
@@ -236,9 +333,10 @@ def test_ahab_blob_load_from_config_without_keyblob() -> None:
     """Test AhabBlob.load_from_config() creates placeholder when keyblob absent."""
     cfg = Config({"dek_key_size": 128, "dek_key": bytes(16).hex()})
     blob = AhabBlob.load_from_config(cfg)
-    assert blob._size == 128
+    assert blob.size == 128
     assert blob.flags == AhabBlob.FLAGS_DEK
     assert len(blob.dek_keyblob) == 48 + 16
+    assert len(blob) == len(blob.export())
 
 
 def test_ahab_blob_load_from_config_with_keyblob(tmp_path: Path) -> None:
@@ -255,7 +353,7 @@ def test_ahab_blob_load_from_config_with_keyblob(tmp_path: Path) -> None:
         }
     )
     blob = AhabBlob.load_from_config(cfg)
-    assert blob._size == 128
+    assert blob.size == 128
     assert blob.algorithm == KeyBlobEncryptionAlgorithm.AES_CBC
 
 
@@ -337,7 +435,7 @@ def test_ahab_blob_offline_init() -> None:
     )
     assert blob.family == FAMILY
     assert blob.customer_master_key == CMK
-    assert blob._size == 256
+    assert blob.size == 256
 
 
 def test_ahab_blob_offline_key_identifier_too_large_raises() -> None:
@@ -444,6 +542,58 @@ def test_ahab_blob_offline_export_produces_correct_length() -> None:
     assert len(data) == 8 + 32 + 32 + 16
 
 
+@pytest.mark.parametrize("size", [128, 192, 256])
+def test_ahab_blob_offline_length_matches_export(size: int) -> None:
+    """Test AhabBlobOffline length equals the exported data and the header length field.
+
+    :param size: DEK key size in bits.
+    """
+    blob = AhabBlobOffline(
+        family=FAMILY,
+        size=size,
+        customer_master_key=CMK,
+        srkh0=SRKH0,
+        srkh1=SRKH1,
+        blob_key=BLOB_KEY_256,
+    )
+    data = blob.export()
+    assert len(data) == 8 + 32 + size // 8 + 16  # 8 - header, 32 - blob_key, 16 - AES-CCM
+    assert blob.length == len(data)
+    assert len(blob) == len(data)
+    assert int.from_bytes(data[1:3], "little") == len(data)
+
+
+def test_ahab_blob_offline_length_before_and_after_export() -> None:
+    """Test AhabBlobOffline length is header-only until export() generates the keyblob."""
+    blob = AhabBlobOffline(
+        family=FAMILY,
+        size=256,
+        customer_master_key=CMK,
+        srkh0=SRKH0,
+        srkh1=SRKH1,
+        blob_key=BLOB_KEY_256,
+    )
+    assert len(blob) == AhabBlob.fixed_length()
+    data = blob.export()
+    # Header (8) + enc_blob_key (32) + enc_dek (DEK_size + 16 CCM tag)
+    assert len(blob) == len(data) == 8 + 32 + 32 + 16
+
+
+def test_ahab_blob_offline_parse_ignores_trailing_bytes() -> None:
+    """Test AhabBlobOffline.parse() takes the length from the header and ignores trailing data."""
+    blob = AhabBlobOffline(
+        family=FAMILY,
+        size=256,
+        customer_master_key=CMK,
+        srkh0=SRKH0,
+        srkh1=SRKH1,
+        blob_key=BLOB_KEY_256,
+    )
+    data = blob.export()
+    parsed = AhabBlobOffline.parse(data + bytes(16), FAMILY)
+    assert parsed.length == len(data)
+
+
 def test_ahab_blob_offline_export_no_cmk_raises() -> None:
     """Test AhabBlobOffline.export() raises when customer master key is missing."""
     blob = AhabBlobOffline(family=FAMILY, size=256)
@@ -465,7 +615,7 @@ def test_ahab_blob_offline_parse_roundtrip() -> None:
     data = blob.export()
     parsed = AhabBlobOffline.parse(data, FAMILY)
     assert parsed.flags == blob.flags
-    assert parsed._size == blob._size
+    assert parsed.size == blob.size
 
 
 def test_ahab_blob_offline_encrypt_decrypt_roundtrip() -> None:
@@ -545,7 +695,7 @@ def test_ahab_blob_offline_load_from_config_minimal() -> None:
     )
     blob = AhabBlobOffline.load_from_config(cfg)
     assert blob.customer_master_key == CMK
-    assert blob._size == 256
+    assert blob.size == 256
     assert blob.lifecycle_state == KeyblobLifeCycle.OEM_OPEN
     assert blob.debug_enable == DebugEnable.NO
 

@@ -1,0 +1,14 @@
+# Copyright 2026 NXP
+#
+# SPDX-License-Identifier: BSD-3-Clause
+# Configuration file for YamlDiffWidget — shows the difference between
+# the auto-generated AHAB template and the offline HSM user configuration.
+template_yaml: outputs/hsm_online.yaml
+user_cfg: inputs/configs/hsm_online.yaml
+custom_command: "%! nxpimage ahab get-template -f mimx9352 -o outputs/hsm_online.yaml -s --force"
+
+comments:
+  srk_set: "Change srk_set to OEM to sign the image with OEM SRK"
+  signer: "Offline Signature Provider: generates a hash file and waits for an external signature."
+  srk_array: "Public SRK certificates only — no private keys needed here."
+  flag_ca: "Leave false unless fuses were already programmed with CA flag set."

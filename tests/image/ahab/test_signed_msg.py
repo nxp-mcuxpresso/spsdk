@@ -311,9 +311,11 @@ def test_write_secure_fuse_load_from_config() -> None:
 def test_keystore_repr_enable_str() -> None:
     """MessageKeyStoreReprovisioningEnable __str__ includes monotonic counter."""
     msg = MessageKeyStoreReprovisioningEnable(
-        family=FAMILY, monotonic_counter=0x5, user_sab_id=0xAA
+        family=FAMILY, monotonic_counter=0x5, user_sab_id=0xAA, flags=1, target=1
     )
     s = str(msg)
+    assert "Key store flags" in s
+    assert "Key store target" in s
     assert "Monotonic counter" in s
     assert "User SAB id" in s
 
@@ -331,6 +333,8 @@ def test_keystore_repr_enable_export_parse_roundtrip() -> None:
     raw = msg.export()
     msg2 = Message.parse(raw, family=FAMILY)
     assert isinstance(msg2, MessageKeyStoreReprovisioningEnable)
+    assert msg2.flags == 0
+    assert msg2.target == 0
     assert msg2.monotonic_counter == 0x10
     assert msg2.user_sab_id == 0xBB
 
@@ -344,18 +348,28 @@ def test_keystore_repr_enable_verify() -> None:
 
 def test_keystore_repr_enable_get_config() -> None:
     """get_config() returns a Config with KEYSTORE_REPROVISIONING_ENABLE_REQ key."""
-    msg = MessageKeyStoreReprovisioningEnable(family=FAMILY, monotonic_counter=5, user_sab_id=3)
+    msg = MessageKeyStoreReprovisioningEnable(
+        family=FAMILY, flags=1, target=1, monotonic_counter=5, user_sab_id=3
+    )
     cfg = msg.get_config()
+    assert "flags" in cfg
+    assert cfg["flags"] == 1
     assert "command" in cfg
-    assert "KEYSTORE_REPROVISIONING_ENABLE_REQ" in cfg["command"]
+    command_cfg = cfg["command"]["KEYSTORE_REPROVISIONING_ENABLE_REQ"]
+    assert command_cfg["flags"] == "0x01"
+    assert command_cfg["target"] == "0x01"
 
 
 def test_keystore_repr_enable_load_from_config() -> None:
     """_load_from_config() recreates the message from its get_config() output."""
-    msg = MessageKeyStoreReprovisioningEnable(family=FAMILY, monotonic_counter=7, user_sab_id=0x1F)
+    msg = MessageKeyStoreReprovisioningEnable(
+        family=FAMILY, flags=1, target=1, monotonic_counter=7, user_sab_id=0x1F
+    )
     cfg = msg.get_config()
     msg2 = Message.load_from_config(cfg, FAMILY)
     assert isinstance(msg2, MessageKeyStoreReprovisioningEnable)
+    assert msg2.flags == 1
+    assert msg2.target == 1
     assert msg2.monotonic_counter == 7
 
 
@@ -437,7 +451,7 @@ def test_message_key_exchange_verify_ok() -> None:
         family=FAMILY,
         key_store_id=0,
         input_peer_public_key_digest=bytes(32),
-        input_user_fixed_info_digest=bytes(32),
+        input_user_fixed_info=bytes(32),
     )
     v = msg.verify()
     assert not v.has_errors
@@ -449,7 +463,7 @@ def test_message_key_exchange_export_parse_roundtrip() -> None:
         family=FAMILY,
         key_store_id=5,
         input_peer_public_key_digest=bytes(32),
-        input_user_fixed_info_digest=bytes(32),
+        input_user_fixed_info=bytes(32),
         issue_date=0x4028,
         unique_id=bytes(8),
     )
@@ -473,7 +487,7 @@ def test_message_key_exchange_load_from_config() -> None:
         family=FAMILY,
         key_store_id=3,
         input_peer_public_key_digest=bytes(32),
-        input_user_fixed_info_digest=bytes(32),
+        input_user_fixed_info=bytes(32),
     )
     cfg = msg.get_config()
     msg2 = Message.load_from_config(cfg, FAMILY)
@@ -1068,11 +1082,13 @@ def test_wsf_verify(family: FamilyRevision) -> None:
 def test_ksre_export_parse_roundtrip(family: FamilyRevision) -> None:
     """MessageKeyStoreReprovisioningEnable export/parse round-trip."""
     msg = MessageKeyStoreReprovisioningEnable(
-        family=family, monotonic_counter=99, user_sab_id=0xDEAD
+        family=family, flags=1, target=1, monotonic_counter=99, user_sab_id=0xDEAD
     )
     data = msg.export()
     parsed = Message.parse(data, family)
     assert isinstance(parsed, MessageKeyStoreReprovisioningEnable)
+    assert parsed.flags == 1
+    assert parsed.target == 1
     assert parsed.monotonic_counter == 99
     assert parsed.user_sab_id == 0xDEAD
 
@@ -1090,10 +1106,12 @@ def test_ksre_str(family: FamilyRevision) -> None:
 def test_ksre_get_config(family: FamilyRevision) -> None:
     """MessageKeyStoreReprovisioningEnable.get_config returns correct values."""
     msg = MessageKeyStoreReprovisioningEnable(
-        family=family, monotonic_counter=7, user_sab_id=0x5678
+        family=family, flags=1, target=1, monotonic_counter=7, user_sab_id=0x5678
     )
     cfg = msg.get_config()
     cmd = cfg.get_config("command").get_config("KEYSTORE_REPROVISIONING_ENABLE_REQ")
+    assert cmd["flags"] == "0x01"
+    assert cmd["target"] == "0x01"
     assert "monotonic_counter" in cmd
     assert "user_sab_id" in cmd
 
@@ -1108,6 +1126,8 @@ def test_ksre_load_from_config(family: FamilyRevision) -> None:
             "flags": 1,
             "command": {
                 "KEYSTORE_REPROVISIONING_ENABLE_REQ": {
+                    "flags": 1,
+                    "target": 1,
                     "monotonic_counter": 42,
                     "user_sab_id": 0x1234,
                 }
@@ -1116,6 +1136,8 @@ def test_ksre_load_from_config(family: FamilyRevision) -> None:
     )
     msg = Message.load_from_config(cfg, family)
     assert isinstance(msg, MessageKeyStoreReprovisioningEnable)
+    assert msg.flags == 1
+    assert msg.target == 1
     assert msg.monotonic_counter == 42
     assert msg.user_sab_id == 0x1234
 
@@ -1234,6 +1256,8 @@ def test_ke_get_config(family: FamilyRevision) -> None:
         derived_key_usage=[KeyUsage.SIGN_HASH],
     )
     cfg = msg.get_config()
+    assert "flags" in cfg
+    assert cfg["flags"] == 1
     cmd = cfg.get_config("command").get_config("KEY_EXCHANGE_REQ")
     assert "key_store_id" in cmd
     assert "derived_key_usage" in cmd
@@ -1245,7 +1269,7 @@ def test_ke_verify(family: FamilyRevision) -> None:
     msg = MessageKeyExchange(
         family=family,
         input_peer_public_key_digest=bytes(32),
-        input_user_fixed_info_digest=bytes(32),
+        input_user_fixed_info=bytes(32),
     )
     ver = msg.verify()
     assert ver is not None
@@ -1461,12 +1485,27 @@ def test_get_config_template_lc(family: FamilyRevision) -> None:
     )
     assert "RETURN_LIFECYCLE_UPDATE_REQ" in template
     assert "mimxrt1189" in template
+    assert "===== Device UUID [Required] =====" in template
+    assert "could be omitted" not in template
 
 
 def test_get_config_template_all(family: FamilyRevision) -> None:
     """SignedMessage.get_config_template returns YAML when no specific message given."""
     template = SignedMessage.get_config_template(family)
     assert len(template) > 100
+    assert "Device UUID [Conditionally required]" in template
+    assert "Device UUID [Required]" not in template
+
+
+def test_get_config_template_no_required_uuid_leak(family: FamilyRevision) -> None:
+    """Lifecycle template must not make UUID required in later all-messages template."""
+    lc_template = SignedMessage.get_config_template(
+        family, MessageCommands.RETURN_LIFECYCLE_UPDATE_REQ
+    )
+    assert "Device UUID [Required]" in lc_template
+    all_template = SignedMessage.get_config_template(family)
+    assert "Device UUID [Required]" not in all_template
+    assert "Device UUID [Conditionally required]" in all_template
 
 
 def test_signed_message_pre_parse_verify_valid(family: FamilyRevision, chip_config) -> None:  # type: ignore[no-untyped-def]
@@ -1627,3 +1666,11 @@ def test_signed_message_dat_signature_block_offset_word_aligned_mimxrtl3450() ->
     assert msg.authentication_beacon_length == 4
     assert signature_block_offset == 0x70
     assert raw[signature_block_offset - 4 : signature_block_offset] == bytes([0x55, 0, 0, 0])
+
+
+def test_get_config_template_lc_v2_uuid_required() -> None:
+    """Lifecycle template for V2 family marks UUID as required."""
+    template = SignedMessage.get_config_template(
+        family=FAMILY_V2, message=MessageCommands.RETURN_LIFECYCLE_UPDATE_REQ
+    )
+    assert "Device UUID [Required]" in template
