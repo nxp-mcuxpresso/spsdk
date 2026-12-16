@@ -33,7 +33,7 @@ description: Test SB4
 # ======================================================================================================================
 # -----------------------------------------===== SB4 filename [Required] =====------------------------------------------
 # Description: Generated SB4 container filename.
-containerOutputFile: .\workspace\output_images\mcxn556s\sb4_ecc256_image_version.sb4
+containerOutputFile: .\workspace\output_images\mcxn556s\sb4_ecc384_mldsa87_dual.sb4
 # ======================================================================================================================
 #                                 == AHAB Container format to add to ECC + PQC sign. ==
 # ======================================================================================================================
@@ -55,7 +55,7 @@ containerOutputFile: .\workspace\output_images\mcxn556s\sb4_ecc256_image_version
 # During rollback protection, the calculated firmware version is checked against the 'SECURE_FW_VERSION' value stored in
 # the CFPA (Customer Field Programmable Area) page. Only firmware with versions equal to or higher than the stored value
 # will be allowed to execute.
-imageVersion: 5
+imageVersion: 0
 # -----------------------------------===== Super Root Key (SRK) set [Required] =====------------------------------------
 # Description: Defines which set is used to authenticate the container.
 # Possible options: <oem, nxp>
@@ -73,7 +73,12 @@ fuse_version: 0
 # Description: Signature provider configuration in format 'type=<identifier>;<key1>=<value1>;<key2>=<value2>' or a
 # private key used for sign the container header. Header can be signed by SRK. The referenced SRK must not have been
 # revoked.
-signer: ../../_data/keys/ecc256/imgkey_ecc256.pem
+signer: ../../_data/keys/ecc384/imgkey_ecc384.pem
+# ---------------------===== AHAB container signer for second signature (PQC only) [Optional] =====---------------------
+# Description: Signature provider configuration in format 'type=<identifier>;<key1>=<value1>;<key2>=<value2>' or a
+# private key used for second sign (PQC only) of the container header. Header can be signed by SRK. The referenced SRK
+# must not have been revoked.
+signer_#2: ../../_data/keys/mldsa87/srk0_mldsa87_native.pem
 
 # ======================================================================================================================
 #                                         == Configuration of AHAB SRK table ==
@@ -90,10 +95,17 @@ srk_table:
   # sha3_512, sm3. Supported key sizes/curves: prime256v1, sec384r1, sec512r1, rsa2048, rsa4096, dilithium3, sm2.
   # Certificate may be of Certificate Authority. Dilithium algorithms are supported just in new type of AHAB container
   srk_array:
-    - ../../_data/keys/ecc256/srk0_ecc256.pub
-    - ../../_data/keys/ecc256/srk1_ecc256.pub
-    - ../../_data/keys/ecc256/srk2_ecc256.pub
-    - ../../_data/keys/ecc256/srk3_ecc256.pub
+    - ../../_data/keys/ecc384/srk0_ecc384.pub
+    - ../../_data/keys/ecc384/srk1_ecc384.pub
+    - ../../_data/keys/ecc384/srk2_ecc384.pub
+    - ../../_data/keys/ecc384/srk3_ecc384.pub
+  srk_table_#2:
+    flag_ca: false
+    srk_array:
+      - ../../_data/keys/mldsa87/srk0_mldsa87_native.pub
+      - ../../_data/keys/mldsa87/srk1_mldsa87_native.pub
+      - ../../_data/keys/mldsa87/srk2_mldsa87_native.pub
+      - ../../_data/keys/mldsa87/srk3_mldsa87_native.pub
 # ======================================================================================================================
 #                                   == Secure Binary v3.1 / v4.0 Commands Settings ==
 # ======================================================================================================================

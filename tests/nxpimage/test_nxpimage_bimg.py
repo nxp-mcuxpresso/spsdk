@@ -629,14 +629,14 @@ def test_nxpimage_bimg_init_offset_setter(
     if actual_offset is not None:
         bimg = BootableImage(family=family, mem_type=memory_type, init_offset=init_offset)
         assert bimg.init_offset == actual_offset
-        if isinstance(init_offset, int):
+        if not isinstance(init_offset, BootableImageSegment):
             bimg = BootableImage(family=family, mem_type=memory_type)
             bimg.init_offset = init_offset
             assert bimg.init_offset == actual_offset
     else:
         with pytest.raises(SPSDKError):
             BootableImage(family=family, mem_type=memory_type, init_offset=init_offset)
-        if isinstance(init_offset, int):
+        if not isinstance(init_offset, BootableImageSegment):
             with pytest.raises(SPSDKError):
                 bimg = BootableImage(family=family, mem_type=memory_type)
                 bimg.init_offset = init_offset

@@ -17,9 +17,9 @@ from typing import Any, cast
 
 import pytest
 
-from spsdk.crypto.hash import EnumHashAlgorithm
+from spsdk.crypto.hash import EnumHashAlgorithm, get_hash
 from spsdk.ele.ele_message import KeyBlobEncryptionAlgorithm
-from spsdk.exceptions import SPSDKLengthError, SPSDKValueError, SPSDKVerificationError
+from spsdk.exceptions import SPSDKError, SPSDKLengthError, SPSDKValueError, SPSDKVerificationError
 from spsdk.image.ahab.ahab_abstract_interfaces import HeaderContainer
 from spsdk.image.ahab.ahab_blob import AhabBlob
 from spsdk.image.ahab.ahab_certificate import AhabCertificate
@@ -28,6 +28,7 @@ from spsdk.image.ahab.ahab_data import (
     AhabChipContainerConfig,
     AHABSignAlgorithm,
     AHABSignHashAlgorithm,
+    AHABTags,
     create_chip_config,
 )
 from spsdk.image.ahab.ahab_iae import ImageArrayEntry, ImageArrayEntryTemplates, ImageArrayEntryV2
@@ -38,7 +39,7 @@ from spsdk.image.ahab.ahab_srk import SRKRecord, SRKTable
 from spsdk.utils.config import Config
 from spsdk.utils.database import DatabaseManager
 from spsdk.utils.family import FamilyRevision, get_db
-from spsdk.utils.misc import write_file
+from spsdk.utils.misc import extend_block, write_file
 from spsdk.utils.verifier import Verifier, VerifierResult
 
 
@@ -677,7 +678,7 @@ def test_signature_algorithms_include_ecdsa(family: str, feature: str, base_key:
     MCX devices support only ECDSA and ML-DSA (no RSA or SM2).
     """
     config = create_chip_config(FamilyRevision(family), feature=feature, base_key=base_key)
-    algo_labels = {str(m).split(".")[-1] for m in config.signature_algorithms}
+    algo_labels = {m.name for m in config.signature_algorithms}
     assert (
         "ECDSA" in algo_labels
     ), f"{family} {feature} signature_algorithms missing ECDSA: {algo_labels}"
@@ -719,6 +720,154 @@ def test_mimx943_revisions_use_expected_ahab_v2_algorithms() -> None:
     }
     assert v2_hash_labels.issubset(a0_hash_labels)
     assert v2_hash_labels.issubset(a1_hash_labels)
+
+
+@pytest.mark.parametrize(
+    "family,revision,expected_images_max_cnt",
+    [
+        ("mimx943", "latest", 16),
+        ("mimx943", "a0", 16),
+        ("mimx943", "a1", 16),
+        ("mimx95294", "latest", 16),
+        ("mimx95224", "latest", 16),
+        ("mimx9596", "b0", 16),
+        ("mimx9596", "b1", 16),
+        ("mimx9556", "b0", 16),
+        # Older i.MX 95 revisions and other i.MX 9 devices keep the 8 images per container
+        ("mimx9596", "a0", 8),
+        ("mimx9596", "a1", 8),
+        ("mimx9352", "latest", 8),
+        ("mimx9131", "latest", 8),
+        ("mimx8qxp", "latest", 8),
+    ],
+)
+def test_images_max_cnt(family: str, revision: str, expected_images_max_cnt: int) -> None:
+    """Verify the maximal number of images per AHAB container defined in the database."""
+    chip_config = create_chip_config(FamilyRevision(family, revision))
+
+    assert chip_config.images_max_cnt == expected_images_max_cnt
+
+
+def _find_verifier_results(verifier: Verifier, name: str) -> list[VerifierResult]:
+    """Collect results of all verifier records with the given name, including the nested ones.
+
+    :param verifier: Verifier with the verification records.
+    :param name: Name of the searched records.
+    :return: Results of the matching records.
+    """
+    results: list[VerifierResult] = []
+    for record in verifier.records:
+        if isinstance(record, Verifier):
+            results.extend(_find_verifier_results(record, name))
+        elif record.name == name:
+            results.append(record.result)
+    return results
+
+
+@pytest.mark.parametrize(
+    "family,revision,images_cnt,images_max_cnt",
+    [
+        ("mimx943", "latest", 16, 16),
+        ("mimx943", "latest", 17, 16),
+        ("mimx95294", "latest", 16, 16),
+        ("mimx95294", "latest", 17, 16),
+        ("mimx9596", "b0", 16, 16),
+        ("mimx9596", "b0", 17, 16),
+        ("mimx9596", "a0", 8, 8),
+        ("mimx9596", "a0", 9, 8),
+    ],
+)
+def test_container_image_count_verification(
+    family: str, revision: str, images_cnt: int, images_max_cnt: int, tmp_path: Any
+) -> None:
+    """Verify an exported AHAB container is accepted up to the image count limit of the device.
+
+    :param family: Device family.
+    :param revision: Device revision.
+    :param images_cnt: Number of images in the container.
+    :param images_max_cnt: Expected maximal number of images per container.
+    :param tmp_path: Pytest temporary directory used to store the image data.
+    """
+    keys_dir = os.path.join(os.path.dirname(__file__), "..", "..", "_data", "keys", "ecc256")
+    image_path = str(tmp_path / "image.bin")
+    # Fixed content: the first image starts where the parser looks for the second container, so
+    # random data with a container header tag at its 4th byte would make the parsing fail
+    write_file(b"\xa5" * 0x400, image_path, mode="wb")
+    config = Config(
+        {
+            "family": family,
+            "revision": revision,
+            "target_memory": "standard",
+            "output": "ahab.bin",
+            "containers": [
+                {
+                    "container": {
+                        "srk_set": "oem",
+                        "used_srk_id": 0,
+                        "signer": os.path.join(keys_dir, "srk0_ecc256.pem"),
+                        "srk_table": {
+                            "flag_ca": False,
+                            "srk_array": [
+                                os.path.join(keys_dir, f"srk{i}_ecc256.pub") for i in range(4)
+                            ],
+                        },
+                        "images": [
+                            {"image_offset": 0x4000 + i * 0x400, "spl": image_path}
+                            for i in range(images_cnt)
+                        ],
+                    }
+                }
+            ],
+        }
+    )
+    config.config_dir = str(tmp_path)
+    ahab = AHABImage.load_from_config(config)
+    ahab.update_fields()
+    exported = ahab.export()
+
+    parsed = AHABImage.parse(exported, FamilyRevision(family, revision), "standard")
+    assert len(parsed.ahab_containers[0].image_array) == images_cnt
+    assert ahab.chip_config.images_max_cnt == images_max_cnt
+    results = _find_verifier_results(ahab.verify(), "Container image count")
+    expected = VerifierResult.SUCCEEDED if images_cnt <= images_max_cnt else VerifierResult.ERROR
+    assert results == [expected]
+
+
+@pytest.mark.parametrize("tag", [AHABTags.CONTAINER_HEADER, AHABTags.CONTAINER_HEADER_V1_WITH_V2])
+def test_ahab_parse_payload_with_container_tag(tmp_path: Any, tag: AHABTags) -> None:
+    """Do not detect a legacy container from a tag byte in an image payload.
+
+    :param tmp_path: Temporary directory for the image data.
+    :param tag: Container tag embedded in an otherwise invalid container header.
+    """
+    image_path = str(tmp_path / "image.bin")
+    payload = b"\x68\xf7\x22" + tag.to_bytes(1, "little") + bytes(0x3FC)
+    write_file(payload, image_path, mode="wb")
+    config = Config(
+        {
+            "family": "mimx9596",
+            "revision": "b0",
+            "target_memory": "standard",
+            "containers": [
+                {
+                    "container": {
+                        "srk_set": "none",
+                        "images": [{"image_offset": 0x4000, "spl": image_path}],
+                    }
+                }
+            ],
+        }
+    )
+    config.config_dir = str(tmp_path)
+    ahab = AHABImage.load_from_config(config)
+    ahab.update_fields()
+    binary = ahab.export()
+    assert binary[AHABContainerV2.get_container_offset(1) :][:4] == payload[:4]
+
+    parsed = AHABImage.parse(binary, FamilyRevision("mimx9596", "b0"))
+
+    assert len(parsed.ahab_containers) == 1
+    assert parsed.export() == binary
 
 
 @pytest.mark.parametrize(
@@ -852,6 +1001,212 @@ def test_ahab_certificate_parse_without_padding() -> None:
     parsed = klass.parse(exported, family)
     assert parsed.export() == exported
     assert not parsed.verify().has_errors
+
+
+SHA2 = ["sha256", "sha384", "sha512"]
+SHA3 = ["sha3_256", "sha3_384", "sha3_512"]
+SHAKE = ["shake_128_256", "shake_256_512"]
+
+
+@pytest.mark.parametrize(
+    "family,revision,expected",
+    [
+        ("mimxrt1189", "latest", SHA2 + ["sm3"]),
+        ("mimx9352", "latest", SHA2 + ["sm3"]),
+        ("mimx8ulp", "latest", SHA2 + ["sm3"]),
+        ("mimx9131", "latest", SHA2 + ["sm3"]),
+        ("mimx9596", "a1", SHA2),
+        ("mimx9596", "b0", SHA2 + SHA3 + SHAKE),
+        ("mimx943", "latest", SHA2 + SHA3 + SHAKE),
+        ("mimxrt2662", "latest", SHA2 + SHA3),
+        ("mimxrt2660", "latest", SHA2 + SHA3),
+    ],
+)
+def test_image_hash_type_schema_options(family: str, revision: str, expected: list[str]) -> None:
+    """Image hash type options follow the image hash types supported by the device."""
+    images = AHABImage.get_image_schemas(FamilyRevision(family, revision))
+    hash_type = images[-1]["properties"]["hash_type"]
+    assert hash_type["enum_template"] == expected
+    # Uppercase labels stay accepted for configurations exported by older SPSDK versions
+    assert hash_type["enum"] == expected + [x.upper() for x in expected]
+    assert hash_type["template_value"] in expected
+
+
+@pytest.mark.parametrize(
+    "family,revision,iae_cls,expected",
+    [
+        ("mimxrt1189", "latest", ImageArrayEntry, SHA2 + ["sm3"]),
+        ("mimx9596", "b0", ImageArrayEntry, SHA2),
+        ("mimx9596", "b0", ImageArrayEntryV2, SHA2 + SHA3 + SHAKE),
+        ("mimx943", "latest", ImageArrayEntryV2, SHA2 + SHA3 + SHAKE),
+        ("mimxrt2662", "latest", ImageArrayEntryV2, SHA2 + SHA3),
+        ("mcxa457", "latest", ImageArrayEntryV2, ["sha256", "sha384"]),
+    ],
+)
+def test_image_hash_type_supported_per_container_version(
+    family: str, revision: str, iae_cls: type[ImageArrayEntry], expected: list[str]
+) -> None:
+    """Supported image hash types depend on the device and container version, not on SRK."""
+    chip_config = AhabChipContainerConfig(base=create_chip_config(FamilyRevision(family, revision)))
+    supported = iae_cls.get_supported_hash_types(chip_config)
+    assert [algo.label.lower() for algo in supported] == expected
+    for label in expected:
+        assert iae_cls.get_hash_type(chip_config, label.upper()).label.lower() == label
+
+
+@pytest.mark.parametrize(
+    "family,revision,iae_cls,hash_type",
+    [
+        ("mimxrt1189", "latest", ImageArrayEntry, "sha3_256"),
+        ("mimx9596", "a1", ImageArrayEntry, "sm3"),
+        ("mimx9596", "b0", ImageArrayEntry, "sm3"),
+        ("mimxrt1189", "latest", ImageArrayEntry, "default"),
+        ("mimx9596", "b0", ImageArrayEntry, "sha3_512"),  # not supported by container version 1
+        ("mimx9596", "b0", ImageArrayEntryV2, "sm3"),
+        ("mimx943", "latest", ImageArrayEntryV2, "sm3"),
+        ("mimxrt2662", "latest", ImageArrayEntryV2, "shake_256_512"),
+    ],
+)
+def test_image_hash_type_unsupported(
+    family: str, revision: str, iae_cls: type[ImageArrayEntry], hash_type: str
+) -> None:
+    """Image hash types unsupported by the device or by the container version are rejected."""
+    chip_config = AhabChipContainerConfig(base=create_chip_config(FamilyRevision(family, revision)))
+    with pytest.raises(SPSDKValueError, match="not supported"):
+        iae_cls.get_hash_type(chip_config, hash_type)
+
+
+def _ahab_hash_type_config(
+    tmp_path: Any,
+    family: str,
+    key_type: str,
+    hash_type: str | None,
+    container_version: int | None,
+) -> Config:
+    """Create a simple signed AHAB configuration with one image of given hash type."""
+    key_dir = os.path.join(os.path.dirname(__file__), "..", "..", "_data", "keys", key_type)
+    image_path = os.path.join(str(tmp_path), "image.bin")
+    write_file(bytes(range(256)) * 4, image_path, mode="wb")
+    image: dict[str, Any] = {
+        "image_path": image_path,
+        "image_offset": 0x4000,
+        "load_address": 0x1000,
+        "entry_point": 0x1000,
+        "image_type": "executable",
+        "core_id": "cortex-m33",
+    }
+    if hash_type:
+        image["hash_type"] = hash_type
+    cfg: dict[str, Any] = {
+        "family": family,
+        "target_memory": "standard",
+        "output": os.path.join(str(tmp_path), "ahab.bin"),
+        "containers": [
+            {
+                "container": {
+                    "srk_set": "oem",
+                    "used_srk_id": 1,
+                    "signer": os.path.join(key_dir, f"srk1_{key_type}.pem"),
+                    "images": [image],
+                    "srk_table": {
+                        "srk_array": [
+                            os.path.join(key_dir, f"srk{i}_{key_type}.pub") for i in range(4)
+                        ]
+                    },
+                }
+            }
+        ],
+    }
+    if container_version:
+        cfg["container_version"] = container_version
+    return Config(cfg)
+
+
+@pytest.mark.parametrize(
+    "family,key_type,hash_type,container_version,expected",
+    [
+        # Without hash_type the image hash stays SHA256 regardless of the SRK hash
+        ("mimxrt1189", "ecc384", None, None, AHABSignHashAlgorithm.SHA256),
+        ("mimxrt1189", "ecc521", None, None, AHABSignHashAlgorithm.SHA256),
+        ("mimx943", "ecc384", None, 2, AHABSignHashAlgorithm.SHA256),
+        ("mimxrt1189", "ecc256", "sha512", None, AHABSignHashAlgorithm.SHA512),
+        ("mimxrt1189", "ecc256", "sm3", None, AHABSignHashAlgorithm.SM3),
+        ("mimx943", "ecc256", "sha3_256", 2, AHABSignHashAlgorithm.SHA3_256),
+        ("mimx943", "ecc256", "sha3_384", 2, AHABSignHashAlgorithm.SHA3_384),
+        ("mimx943", "ecc256", "sha3_512", 2, AHABSignHashAlgorithm.SHA3_512),
+        ("mimx943", "ecc256", "shake_256_512", 2, AHABSignHashAlgorithm.SHAKE_256_512),
+        ("mimx9596", "ecc256", "sha3_384", 2, AHABSignHashAlgorithm.SHA3_384),
+    ],
+)
+def test_image_hash_type_in_ahab_image(
+    tmp_path: Any,
+    family: str,
+    key_type: str,
+    hash_type: str | None,
+    container_version: int | None,
+    expected: AHABSignHashAlgorithm,
+) -> None:
+    """AHAB image is built with the requested image hash type, verified and parsed back."""
+    cfg = _ahab_hash_type_config(tmp_path, family, key_type, hash_type, container_version)
+    AHABImage.pre_check_config(cfg)
+    ahab = AHABImage.load_from_config(cfg)
+    ahab.update_fields()
+    iae = ahab.ahab_containers[0].image_array[0]
+    assert iae.get_hash_from_flags(iae.flags) == expected
+    assert iae.image_hash == extend_block(
+        get_hash(iae.image, EnumHashAlgorithm.from_label(expected.label)), iae.HASH_LEN, padding=0
+    )
+    assert not ahab.verify().has_errors
+
+    binary = ahab.export()
+    parsed = AHABImage.parse(binary, FamilyRevision(family))
+    parsed_iae = parsed.ahab_containers[0].image_array[0]
+    assert parsed_iae.get_hash_from_flags(parsed_iae.flags) == expected
+    assert not parsed.verify().has_errors
+    assert parsed.export() == binary
+
+
+@pytest.mark.parametrize(
+    "family,hash_type,container_version",
+    [
+        ("mimxrt1189", "sha3_256", None),
+        ("mimx9596", "sm3", 1),
+        ("mimx9596", "sha3_256", 1),
+        ("mimx943", "sm3", 2),
+    ],
+)
+def test_image_hash_type_unsupported_in_config(
+    tmp_path: Any, family: str, hash_type: str, container_version: int | None
+) -> None:
+    """Configuration with an image hash type unsupported by the container version is rejected."""
+    cfg = _ahab_hash_type_config(tmp_path, family, "ecc256", hash_type, container_version)
+    with pytest.raises(SPSDKError):
+        AHABImage.pre_check_config(cfg)
+        AHABImage.load_from_config(cfg)
+
+
+@pytest.mark.parametrize(
+    "family,container_version,hash_val",
+    [
+        ("mimxrt1189", None, AHABSignHashAlgorithm.SHA3_256.tag),
+        ("mimx9596", 1, AHABSignHashAlgorithm.SM3.tag),
+        ("mimx943", 2, AHABSignHashAlgorithm.SM3.tag),
+        ("mimx943", 2, 0x0F),
+    ],
+)
+def test_image_hash_type_verify_unsupported(
+    tmp_path: Any, family: str, container_version: int | None, hash_val: int
+) -> None:
+    """Verifier reports an image hash type unsupported by the device and container version."""
+    cfg = _ahab_hash_type_config(tmp_path, family, "ecc256", None, container_version)
+    ahab = AHABImage.load_from_config(cfg)
+    ahab.update_fields()
+    iae = ahab.ahab_containers[0].image_array[0]
+    hash_mask = ((1 << iae.FLAGS_HASH_SIZE) - 1) << iae.FLAGS_HASH_OFFSET
+    iae.flags = (iae.flags & ~hash_mask) | (hash_val << iae.FLAGS_HASH_OFFSET)
+    verifier = iae.verify()
+    assert verifier.has_errors
+    assert "is not supported by" in verifier.draw(results=[VerifierResult.ERROR], colorize=False)
 
 
 @pytest.mark.parametrize(

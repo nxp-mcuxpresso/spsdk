@@ -5,56 +5,88 @@
 #
 # SPDX-License-Identifier: BSD-3-Clause
 
-"""USB interface implementation for Serial Download Protocol (SDP).
+"""USB auto-resolved interface implementation for Serial Download Protocol (SDP)."""
 
-This module provides USB communication interface for SDP operations,
-enabling secure provisioning and device management over USB connections
-for NXP MCU devices.
-"""
+from typing import cast
 
 from typing_extensions import Self
 
-from spsdk.sdp.protocol.bulk_protocol import SDPBulkProtocol
-from spsdk.utils.database import DatabaseManager, UsbId
-from spsdk.utils.interfaces.device.usb_device import UsbDevice
+from spsdk.exceptions import SPSDKUnsupportedOperation
+from spsdk.sdp.commands import CmdResponse
+from spsdk.sdp.interfaces.usb_hid import SdpUSBHidInterface
+from spsdk.sdp.interfaces.usb_ocp import SdpUSBOcpInterface
+from spsdk.sdp.protocol.base import SDPProtocolBase
+from spsdk.utils.database import UsbId
+from spsdk.utils.interfaces.commands import CmdPacketBase
 
 
-class SdpUSBInterface(SDPBulkProtocol):
-    """SDP USB interface for NXP MCU communication.
+class SdpUSBInterface(SDPProtocolBase):
+    """SDP USB interface resolver for HID/OCP transports."""
 
-    This class provides USB-based communication interface for Serial Download Protocol (SDP)
-    operations. It handles USB device discovery, connection management, and data transfer
-    for secure provisioning and firmware download operations across NXP MCU portfolio.
-
-    :cvar identifier: Interface type identifier for USB communication.
-    """
-
-    device: UsbDevice
     identifier = "usb"
+    _interface: SDPProtocolBase
 
-    def __init__(self, device: UsbDevice) -> None:
-        """Initialize the SdpUSBInterface object.
+    def __init__(self, interface: SDPProtocolBase) -> None:
+        """Initialize USB resolver wrapper around resolved backend interface."""
+        self._interface = interface
+        super().__init__(device=interface.device)
 
-        :param device: The USB device instance to be used for SDP communication.
-        """
-        super().__init__(device=device)
+    def open(self) -> None:
+        """Open resolved backend interface."""
+        self._interface.open()
+
+    def close(self) -> None:
+        """Close resolved backend interface."""
+        self._interface.close()
+
+    @property
+    def is_opened(self) -> bool:
+        """Indicates whether resolved backend interface is open."""
+        return self._interface.is_opened
+
+    def write_command(self, packet: CmdPacketBase) -> None:
+        """Write command via resolved backend."""
+        self._interface.write_command(packet)
+
+    def write_data(self, data: bytes) -> None:
+        """Write data via resolved backend."""
+        self._interface.write_data(data)
+
+    def write_file(self, data: bytes) -> None:
+        """Write full file payload via resolved backend when supported."""
+        write_file = getattr(self._interface, "write_file", None)
+        if callable(write_file):
+            write_file(data)
+            return
+        raise SPSDKUnsupportedOperation(
+            "Resolved USB backend does not support file-level transfer entrypoint."
+        )
+
+    def read(self, length: int | None = None) -> CmdResponse:
+        """Read data from resolved backend."""
+        response = self._interface.read(length)
+        if isinstance(response, CmdResponse):
+            return response
+        raise SPSDKUnsupportedOperation(
+            "SdpUSBInterface resolver is not intended for SDP command read path."
+        )
+
+    @property
+    def transport(self) -> str | None:
+        """Get resolved backend transport identifier if available."""
+        return getattr(self._interface, "transport", None)
+
+    def configure(self, config: dict) -> None:
+        """Forward configuration to resolved backend interface."""
+        self._interface.configure(config)
 
     @classmethod
     def get_devices(cls) -> dict[str, list[UsbId]]:
-        """Get list of all supported devices from the database.
-
-        The method retrieves device information from the database manager and filters devices that
-        have USB configurations for SDP (Serial Download Protocol) or SDPS (Serial Download
-        Protocol Stream) interfaces.
-
-        :return: Dictionary with device names as keys and lists of UsbId objects as values.
-        """
-        devices = {}
-        for device, quick_info in DatabaseManager().quick_info.devices.devices.items():
-            usb_ids = quick_info.info.isp.get_usb_ids("sdp")
-            usb_ids.extend(quick_info.info.isp.get_usb_ids("sdps"))
-            if usb_ids:
-                devices[device] = usb_ids
+        """Get all supported USB devices from the database."""
+        devices: dict[str, list[UsbId]] = {}
+        for transport_cls in (SdpUSBHidInterface, SdpUSBOcpInterface):
+            for name, transport_ids in transport_cls.get_devices().items():
+                devices.setdefault(name, []).extend(transport_ids)
         return devices
 
     @classmethod
@@ -63,13 +95,8 @@ class SdpUSBInterface(SDPBulkProtocol):
         device_id: str | None = None,
         timeout: int | None = None,
     ) -> list[Self]:
-        """Scan connected USB devices.
-
-        :param device_id: Device identifier <vid>, <vid:pid>, device/instance path, device name are supported.
-        :param timeout: Read/write timeout in seconds.
-        :return: List of matching RawHid devices.
-        """
-        all_devices = UsbDevice.scan(
-            device_id=device_id, usb_devices_filter=cls.get_devices(), timeout=timeout
-        )
-        return [cls(device) for device in all_devices]
+        """Scan connected USB devices using all supported SDP transports."""
+        interfaces: list[SDPProtocolBase] = []
+        interfaces.extend(SdpUSBHidInterface.scan(device_id=device_id, timeout=timeout))
+        interfaces.extend(SdpUSBOcpInterface.scan(device_id=device_id, timeout=timeout))
+        return [cast(Self, cls(interface=interface)) for interface in interfaces]

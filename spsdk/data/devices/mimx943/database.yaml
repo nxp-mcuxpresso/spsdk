@@ -165,10 +165,19 @@ info:
       usb:
         - vid: 0x1FC9
           pid: 0x0027
+          transport: hid
+        # Pilot enablement for i.MX943 A1: OCP recovery interface (EP0)
+        - vid: 0x1FC9
+          pid: 0x002D
+          transport: ocp
       protocol_params:
         no_cmd: True
         hid_ep1: True
         hid_pack_size: 1020
+        ocp_params:
+          cms_index: 0
+          activate_after_write: True
+          status_poll_count: 1000
 
 features:
   # ======== Debug probe access section ========
@@ -260,8 +269,10 @@ features:
   fcb:
     mem_types:
       flexspi_nor:
-        reg_spec: ../mimx9596/fcb_flexspi_nor.json
-        reg_spec_modification: ../../common/fcb_flexspi_nor_modification.yaml
+        reg_spec: fcb_xspi_nor.json
+        reg_spec_modification: fcb_xspi_nor_modification.yaml
+        crc_register: checksum
+        crc_type: xor32
 
   # ======== AHAB section ========
   ahab:
@@ -275,8 +286,12 @@ features:
     signature_algorithms:
       DILITHIUM: [0xD1, "DILITHIUM", "Dilithium PQC algorithm"]
     containers_max_cnt: 3
+    oem_images_max_cnt: 16 # AHAB container v2 holds up to 16 images
     valid_offset_minimal_alignment: 0x400
     container_types: [2] # Supported container types
+    # Image hash algorithms supported by container version 2
+    image_hash_algorithms_v2:
+      [sha256, sha384, sha512, sha3_256, sha3_384, sha3_512, shake_128_256, shake_256_512]
     core_ids:
       DUMMY_CORE: [0, "dummy", "Virtual dummy core (used for data)"]
       CORTEX_M33: [1, "cortex-m33", "Cortex M33 - Boot core"]

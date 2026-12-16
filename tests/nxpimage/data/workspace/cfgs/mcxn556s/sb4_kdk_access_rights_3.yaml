@@ -73,7 +73,7 @@ fuse_version: 0
 # Description: Signature provider configuration in format 'type=<identifier>;<key1>=<value1>;<key2>=<value2>' or a
 # private key used for sign the container header. Header can be signed by SRK. The referenced SRK must not have been
 # revoked.
-signer: ../../_data/keys/ecc256/imgkey_ecc256.pem
+signer: ../../_data/keys/ecc384/imgkey_ecc384.pem
 
 # ======================================================================================================================
 #                                         == Configuration of AHAB SRK table ==
@@ -90,10 +90,10 @@ srk_table:
   # sha3_512, sm3. Supported key sizes/curves: prime256v1, sec384r1, sec512r1, rsa2048, rsa4096, dilithium3, sm2.
   # Certificate may be of Certificate Authority. Dilithium algorithms are supported just in new type of AHAB container
   srk_array:
-    - ../../_data/keys/ecc256/srk0_ecc256.pub
-    - ../../_data/keys/ecc256/srk1_ecc256.pub
-    - ../../_data/keys/ecc256/srk2_ecc256.pub
-    - ../../_data/keys/ecc256/srk3_ecc256.pub
+    - ../../_data/keys/ecc384/srk0_ecc384.pub
+    - ../../_data/keys/ecc384/srk1_ecc384.pub
+    - ../../_data/keys/ecc384/srk2_ecc384.pub
+    - ../../_data/keys/ecc384/srk3_ecc384.pub
 # ======================================================================================================================
 #                                   == Secure Binary v3.1 / v4.0 Commands Settings ==
 # ======================================================================================================================

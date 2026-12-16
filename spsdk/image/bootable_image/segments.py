@@ -1950,7 +1950,7 @@ class SegmentAhab(Segment):
 
                         if dek_value:
                             container.signature_block.blob.dek = load_hex_string(
-                                dek_value, container.signature_block.blob._size // 8
+                                dek_value, container.signature_block.blob.size // 8
                             )
                             container.decrypt_data()
 

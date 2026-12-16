@@ -65,7 +65,7 @@ class SegDCD(PaddingSegment):
         """
         super().__init__()
         self.enabled = enabled
-        self._header = Header(SegmentTag.DCD.tag, param)
+        self._header = Header(SegmentTag.DCD, param)
         self._header.length = self._header.size
         self._commands: list[CmdBase] = []
 
@@ -226,11 +226,11 @@ class SegDCD(PaddingSegment):
             if isinstance(cmd, CmdWriteData):
                 for address, value in cmd:
                     txt_data += (
-                        f"{write_ops[cmd.ops.tag]} {cmd.num_bytes} 0x{address:08X} 0x{value:08X}\n"
+                        f"{write_ops[cmd.ops]} {cmd.num_bytes} 0x{address:08X} 0x{value:08X}\n"
                     )
             elif isinstance(cmd, CmdCheckData):
                 txt_data += (
-                    f"{check_ops[cmd.ops.tag]} {cmd.num_bytes} 0x{cmd.address:08X} 0x{cmd.mask:08X}"
+                    f"{check_ops[cmd.ops]} {cmd.num_bytes} 0x{cmd.address:08X} 0x{cmd.mask:08X}"
                 )
                 txt_data += f" {cmd.count}\n" if cmd.count else "\n"
 
@@ -295,7 +295,7 @@ class SegDCD(PaddingSegment):
         :raises SPSDKCorruptedException: Exception caused by corrupted data or unknown commands.
         :return: SegDCD object with parsed header and commands.
         """
-        header = Header.parse(data, SegmentTag.DCD.tag)
+        header = Header.parse(data, SegmentTag.DCD)
         index = header.size
         obj = cls(header.param, True)
         while index < header.length:

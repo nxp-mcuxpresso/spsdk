@@ -78,7 +78,7 @@ def print_memory_table(memories: dict[int, DK6Memory]) -> str:
     for memory_id, memory in memories.items():
         fields = [
             colorama.Fore.YELLOW + str(MemoryId.get_label(memory_id)),
-            colorama.Fore.MAGENTA + str(memory.mem_id.tag),
+            colorama.Fore.MAGENTA + str(memory.mem_id),
             colorama.Fore.GREEN + hex(memory.base_address),
             colorama.Fore.RED + hex(memory.length),
             colorama.Fore.MAGENTA + hex(memory.sector_size),

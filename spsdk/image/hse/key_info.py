@@ -201,18 +201,18 @@ class KeyInfo(FeatureBaseClass):
         specific_byte = 0
 
         if self.key_type in (
-            KeyType.ECC_PAIR.tag,
-            KeyType.ECC_PUB.tag,
-            KeyType.ECC_PUB_EXT.tag,
+            KeyType.ECC_PAIR,
+            KeyType.ECC_PUB,
+            KeyType.ECC_PUB_EXT,
         ):
             specific_byte = self.specific_data.get("eccCurveId", 0) & 0xFF
         elif self.key_type in (
-            KeyType.RSA_PAIR.tag,
-            KeyType.RSA_PUB.tag,
-            KeyType.RSA_PUB_EXT.tag,
+            KeyType.RSA_PAIR,
+            KeyType.RSA_PUB,
+            KeyType.RSA_PUB_EXT,
         ):
             specific_byte = self.specific_data.get("pubExponentSize", 0) & 0xFF
-        elif self.key_type == KeyType.AES.tag:
+        elif self.key_type == KeyType.AES:
             specific_byte = self.specific_data.get("aesBlockModeMask", 0) & 0xFF
         return bytes([specific_byte])
 
@@ -244,7 +244,7 @@ class KeyInfo(FeatureBaseClass):
             int(self.key_bit_len),
             self.key_counter,
             int(self.smr_flags),
-            self.key_type.tag,
+            self.key_type,
             specific_byte[0],
             0,
             0,
@@ -289,20 +289,20 @@ class KeyInfo(FeatureBaseClass):
         self.specific_data = {}
 
         if self.key_type in (
-            KeyType.ECC_PAIR.tag,
-            KeyType.ECC_PUB.tag,
-            KeyType.ECC_PUB_EXT.tag,
+            KeyType.ECC_PAIR,
+            KeyType.ECC_PUB,
+            KeyType.ECC_PUB_EXT,
         ):
             self.specific_data["eccCurveId"] = self.specific[0]
 
         elif self.key_type in (
-            KeyType.RSA_PAIR.tag,
-            KeyType.RSA_PUB.tag,
-            KeyType.RSA_PUB_EXT.tag,
+            KeyType.RSA_PAIR,
+            KeyType.RSA_PUB,
+            KeyType.RSA_PUB_EXT,
         ):
             self.specific_data["pubExponentSize"] = self.specific[0]
 
-        elif self.key_type == KeyType.AES.tag:
+        elif self.key_type == KeyType.AES:
             block_mode_mask = HseAesBlockModeMask(self.specific[0])
             self.specific_data["aesBlockModeMask"] = block_mode_mask
 
@@ -356,7 +356,7 @@ class KeyInfo(FeatureBaseClass):
         else:
             ret += f"SMR Flags: 0x{self.smr_flags:08X} (None)\n"
 
-        ret += f"Key Type: {self.key_type.label} (0x{self.key_type.tag:02X})\n"
+        ret += f"Key Type: {self.key_type.label} (0x{self.key_type:02X})\n"
 
         if self.specific_data:
             ret += "Specific Data:\n"

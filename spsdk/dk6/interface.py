@@ -150,7 +150,7 @@ class Uart:
         if isinstance(packet, CmdPacket):
             packet = packet.export()
 
-        frame = self.create_frame(packet, frame_type.tag)
+        frame = self.create_frame(packet, frame_type)
         # logger.debug(f"Packet {packet}, frame type; {frame_type}")
         # logger.debug(f"->WRITE: frame: {frame}")
         self._send_frame(frame)
@@ -218,7 +218,6 @@ class Uart:
         :param frame_type: Frame type identifier as integer or CommandTag enum.
         :return: Complete frame as bytes ready for transmission.
         """
-        frame_type = frame_type if isinstance(frame_type, int) else frame_type.tag
         crc = Uart.calc_frame_crc(data, frame_type)
         if data:
             # print(f"Data length {len(data) + Uart.HEADER_SIZE}")
@@ -252,7 +251,6 @@ class Uart:
         :param frame_type: Frame type identifier as integer or CommandTag enum.
         :return: Calculated CRC checksum as integer value.
         """
-        frame_type = frame_type if isinstance(frame_type, int) else frame_type.tag
         if data:
             crc_data = struct.pack(
                 f">BHB{len(data)}B",

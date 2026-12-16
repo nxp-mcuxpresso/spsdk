@@ -172,7 +172,7 @@ class AHABContainerBase(HeaderContainer, ABC):
         :param srk_revoke_mask: Bitmask indicating which SRK keys are revoked
         """
         srk_set_enum = self.chip_config.base.srk_sets.from_attr(srk_set.lower())
-        flags = srk_set_enum.tag
+        flags: int = srk_set_enum
         flags |= used_srk_id << 4
         flags |= srk_revoke_mask << 8
         self.flags = flags
@@ -641,7 +641,7 @@ class AHABContainer(AHABContainerBase):
     :cvar START_IMAGE_ADDRESS_NAND: Start address for NAND flash images (0x1C00).
     """
 
-    TAG = AHABTags.CONTAINER_HEADER.tag
+    TAG = AHABTags.CONTAINER_HEADER
     IAE_TYPE = ImageArrayEntry
 
     SIGNATURE_BLOCK = SignatureBlock
@@ -1222,7 +1222,7 @@ class AHABContainer(AHABContainerBase):
         if "gdet_runtime_behavior" in config:
             gdet_mask = ((1 << self.FLAGS_GDET_ENABLE_SIZE) - 1) << self.FLAGS_GDET_ENABLE_OFFSET
             gdet_value = (
-                self.FlagsGdetBehavior.from_attr(config.get("gdet_runtime_behavior")).tag
+                self.FlagsGdetBehavior.from_attr(config.get("gdet_runtime_behavior"))
                 << self.FLAGS_GDET_ENABLE_OFFSET
             )
             self.flags = (self.flags & ~gdet_mask) | gdet_value
@@ -1339,7 +1339,7 @@ class AHABContainerV1forV2(AHABContainer):
     """
 
     CONTAINER_SIZE = 0x4000
-    TAG = AHABTags.CONTAINER_HEADER_V1_WITH_V2.tag
+    TAG = AHABTags.CONTAINER_HEADER_V1_WITH_V2
 
 
 class AHABContainerV2(AHABContainer):
@@ -1551,7 +1551,7 @@ class AHABContainerV2(AHABContainer):
                 (1 << self.FLAGS_CHECK_ALL_SIGNATURES_SIZE) - 1
             ) << self.FLAGS_CHECK_ALL_SIGNATURES_OFFSET
             cas_value = (
-                self.FlagsCheckAllSignatures.from_attr(config.get("check_all_signatures")).tag
+                self.FlagsCheckAllSignatures.from_attr(config.get("check_all_signatures"))
                 << self.FLAGS_CHECK_ALL_SIGNATURES_OFFSET
             )
             self.flags = (self.flags & ~cas_mask) | cas_value
@@ -1571,15 +1571,14 @@ class AHABContainerV2(AHABContainer):
                 (1 << self.FLAGS_PARALLEL_VERIFICATION_SIZE) - 1
             ) << self.FLAGS_PARALLEL_VERIFICATION_OFFSET
             pv_value = (
-                self.FlagsParallelVerification.from_attr(config.get("parallel_verification")).tag
+                self.FlagsParallelVerification.from_attr(config.get("parallel_verification"))
                 << self.FLAGS_PARALLEL_VERIFICATION_OFFSET
             )
             self.flags = (self.flags & ~pv_mask) | pv_value
         if "fast_boot" in config:
             fb_mask = ((1 << self.FLAGS_FAST_BOOT_SIZE) - 1) << self.FLAGS_FAST_BOOT_OFFSET
             fb_value = (
-                self.FlagsFastBoot.from_attr(config.get("fast_boot")).tag
-                << self.FLAGS_FAST_BOOT_OFFSET
+                self.FlagsFastBoot.from_attr(config.get("fast_boot")) << self.FLAGS_FAST_BOOT_OFFSET
             )
             self.flags = (self.flags & ~fb_mask) | fb_value
 

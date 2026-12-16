@@ -71,6 +71,10 @@ features:
       __replace__: true
       ECDSA: [0x27, "ECDSA", "ECDSA signature algorithm"]
       ML_DSA: [0xD2, "ML-DSA", "ML-DSA PQC algorithm"]
+    hash_algorithms:
+      __replace__: true
+      SHA384: [0x01, "SHA384", "SHA-384 hash algorithm"]
+      SHA512: [0x02, "SHA512", "SHA-512 hash algorithm"]
 
   # ======== DAT section ========
   dat:
@@ -239,8 +243,11 @@ features:
 
   # ======== DICE configuration ========
   dice:
+    # The Prove Genuinity buffer (challenge and response) and the CA PUK output buffer of the
+    # same size at buffer_address + 0x1000 end below the RAM reserved by the device
+    # (0x2000_7000 - 0x2001_7FFF, see the reserved-regions property).
     buffer_address: 0x2000_2000
-    buffer_size: 0x1000
+    buffer_size: 0x4000 # Fits both the ECDSA and the hybrid (ECDSA + ML-DSA-87) Prove Genuinity response
     rkth_length: 64
     rkth_truncated_length: 48
 

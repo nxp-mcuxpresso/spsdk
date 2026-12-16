@@ -98,7 +98,7 @@ class CmdPacket(CmdPacketBase):
         :param count: Number of data units to process in the command.
         :param value: Optional data value for write operations, defaults to 0.
         """
-        self.tag = tag.tag
+        self.tag = tag
         self.address = address
         self.format = pformat
         self.count = count

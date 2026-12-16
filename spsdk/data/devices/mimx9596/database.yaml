@@ -5,10 +5,11 @@
 revisions:
   a0: {}
   a1: {}
-  b0:
+  b0: &rev_b0
     features:
       ahab:
         sub_features: [ahab_image, certificate_supported]
+        oem_images_max_cnt: 16 # AHAB container v2 holds up to 16 images
         container_types: [2, 1] # Supported container types (keep order 2, 1 - this defines default 2)
         fuses_0:
           _name: "AHAB SRKH"
@@ -88,6 +89,12 @@ revisions:
                 "fuse462",
                 "fuse463",
               ]
+
+  # B1 silicon shares the B0 security subsystem configuration
+  b1: *rev_b0
+
+  # B2 silicon (B2.0) shares the B0 security subsystem configuration and ELE ROM
+  b2: *rev_b0
 
 latest: b0
 
@@ -348,6 +355,9 @@ features:
       SHA3_512: [0x06, "SHA3_512", "SHA3-512 hash algorithm"]
       SHAKE_128_256: [0x08, "SHAKE_128_256", "SHAKE-128 with 256-bit output"]
       SHAKE_256_512: [0x09, "SHAKE_256_512", "SHAKE-256 with 512-bit output"]
+    # Image hash algorithms supported by container version 2
+    image_hash_algorithms_v2:
+      [sha256, sha384, sha512, sha3_256, sha3_384, sha3_512, shake_128_256, shake_256_512]
 
     srk_sets:
       NONE: [0x00, "none", "Image is not signed"]

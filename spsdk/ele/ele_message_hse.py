@@ -98,16 +98,16 @@ class EleMessageHse(EleMessage):
 
         :param response: Response data bytes to decode containing HSE status information.
         """
-        response_word = 4 * self.mu_channel.tag
+        response_word = 4 * self.mu_channel
         response_cmd = response[response_word : response_word + 4]
         hse_response = HseResponseStatus.from_tag(
             int.from_bytes(response_cmd, byteorder=Endianness.LITTLE.value)
         )
         if hse_response == HseResponseStatus.OK:
-            self.status = ResponseStatus.ELE_SUCCESS_IND.tag
+            self.status = ResponseStatus.ELE_SUCCESS_IND
         else:
-            self.status = ResponseStatus.ELE_FAILURE_IND.tag
-        self.indication = hse_response.tag
+            self.status = ResponseStatus.ELE_FAILURE_IND
+        self.indication = hse_response
 
     def response_status(self) -> str:
         """Get response status information as formatted string.
@@ -135,7 +135,7 @@ class EleMessageHse(EleMessage):
         """
         ret = b""
         cmd_addr = self.command_data_address
-        for _ in range(self.mu_channel.tag):
+        for _ in range(self.mu_channel):
             ret += cmd_addr.to_bytes(4, byteorder=Endianness.LITTLE.value)
             dummy_cmd_len = len(self._get_dummy_command())
             cmd_addr += dummy_cmd_len
@@ -156,7 +156,7 @@ class EleMessageHse(EleMessage):
         :return: The number of 32-bit words in the response header.
         """
         # when sending the command to non-zero channel, dummy commands are sent before the actual command
-        return 1 + self.mu_channel.tag
+        return 1 + self.mu_channel
 
     @property
     def command_words_count(self) -> int:
@@ -165,7 +165,7 @@ class EleMessageHse(EleMessage):
         :return: Number of command words, always returns 1.
         """
         # when sending the command to non-zero channel, dummy commands are sent before the actual command
-        return 1 + self.mu_channel.tag
+        return 1 + self.mu_channel
 
     @abstractmethod
     def get_srv_descriptor(self) -> bytes:
@@ -186,7 +186,7 @@ class EleMessageHse(EleMessage):
         :return: Size of command data in bytes.
         """
         dummy_len = len(self._get_dummy_command())
-        return dummy_len * self.mu_channel.tag + len(self)
+        return dummy_len * self.mu_channel + len(self)
 
     @property
     def command_data(self) -> bytes:
@@ -199,7 +199,7 @@ class EleMessageHse(EleMessage):
         :return: Complete command data as bytes.
         """
         ret = b""
-        for _ in range(self.mu_channel.tag):
+        for _ in range(self.mu_channel):
             ret += self._get_dummy_command().export_command()
         ret += self.export_command()
         return ret
@@ -226,7 +226,7 @@ class EleMessageHse(EleMessage):
 
         :return: Service ID as an integer.
         """
-        return self.CMD | (self.srv_version.tag << 24)
+        return self.CMD | (self.srv_version << 24)
 
     @property
     def service_index(self) -> int:
@@ -332,7 +332,7 @@ class EleMessageHseGetAttr(EleMessageHseAttr):
     :cvar CMD: HSE message command identifier for GET_ATTR operation.
     """
 
-    CMD = HseMessageIDs.GET_ATTR.tag
+    CMD = HseMessageIDs.GET_ATTR
 
     def __init__(
         self,
@@ -362,7 +362,7 @@ class EleMessageHseGetAttr(EleMessageHseAttr):
         """
         return pack(
             self.CMD_DESCRIPTOR_FORMAT,
-            self.attr_handler_cls.ATTR_ID.tag,
+            self.attr_handler_cls.ATTR_ID,
             RESERVED,
             RESERVED,
             self.attr_handler_cls.get_size(),
@@ -401,7 +401,7 @@ class EleMessageHseSetAttr(EleMessageHseAttr):
     :cvar CMD: Command identifier for the SET_ATTR operation.
     """
 
-    CMD = HseMessageIDs.SET_ATTR.tag
+    CMD = HseMessageIDs.SET_ATTR
 
     def __init__(
         self,
@@ -434,7 +434,7 @@ class EleMessageHseSetAttr(EleMessageHseAttr):
         """
         return pack(
             self.CMD_DESCRIPTOR_FORMAT,
-            self.attr_handler_cls.ATTR_ID.tag,
+            self.attr_handler_cls.ATTR_ID,
             RESERVED,
             RESERVED,
             self.attr_handler_cls.get_size(),
@@ -459,7 +459,7 @@ class EleMessageHseBootDataImageSign(EleMessageHse):
     process and extracts authentication tags from the HSE response.
     """
 
-    CMD = HseMessageIDs.BOOT_DATA_IMAGE_SIGN.tag
+    CMD = HseMessageIDs.BOOT_DATA_IMAGE_SIGN
     CMD_DESCRIPTOR_FORMAT = LITTLE_ENDIAN + UINT32 + UINT32 + UINT32
 
     def __init__(
@@ -558,7 +558,7 @@ class EleMessageHseFirmwareUpdate(EleMessageHse):
     :cvar CMD_DESCRIPTOR_FORMAT: Binary format specification for command descriptor.
     """
 
-    CMD = HseMessageIDs.FIRMWARE_UPDATE.tag
+    CMD = HseMessageIDs.FIRMWARE_UPDATE
     CMD_DESCRIPTOR_FORMAT = LITTLE_ENDIAN + UINT8 + UINT8 + UINT8 + UINT8 + UINT32 + UINT32
 
     class HseAccessMode(SpsdkEnum):
@@ -618,7 +618,7 @@ class EleMessageHseFirmwareUpdate(EleMessageHse):
         """
         return pack(
             self.CMD_DESCRIPTOR_FORMAT,
-            self.access_mode.tag,  # accessMode
+            self.access_mode,  # accessMode
             RESERVED,
             RESERVED,
             RESERVED,  # reserved[3]
@@ -634,7 +634,7 @@ class EleMessageHseFirmwareUpdate(EleMessageHse):
 
         :return: String representation of the firmware update status.
         """
-        if self.status == ResponseStatus.ELE_SUCCESS_IND.tag:
+        if self.status == ResponseStatus.ELE_SUCCESS_IND:
             return f"Firmware update {self.access_mode.label.lower()} operation successful"
         return "Firmware update failed"
 
@@ -649,7 +649,7 @@ class EleMessageHseBootDataImageVerify(EleMessageHse):
     ensuring boot data integrity and authenticity during secure boot process.
     """
 
-    CMD = HseMessageIDs.BOOT_DATA_IMAGE_VERIFY.tag
+    CMD = HseMessageIDs.BOOT_DATA_IMAGE_VERIFY
     CMD_DESCRIPTOR_FORMAT = LITTLE_ENDIAN + UINT32
 
     def __init__(
@@ -688,7 +688,7 @@ class EleMessageHseBootDataImageVerify(EleMessageHse):
 
         :return: String representation of the image verification result.
         """
-        if self.status == ResponseStatus.ELE_SUCCESS_IND.tag:
+        if self.status == ResponseStatus.ELE_SUCCESS_IND:
             return "Boot Data Image verification successful"
         return "Boot Data Image verification failed"
 
@@ -701,7 +701,7 @@ class EleMessageHseGetKeyInfo(EleMessageHse):
     formatting, response parsing, and provides access to the retrieved key data.
     """
 
-    CMD = HseMessageIDs.GET_KEY_INFO.tag
+    CMD = HseMessageIDs.GET_KEY_INFO
     CMD_DESCRIPTOR_FORMAT = LITTLE_ENDIAN + UINT32 + UINT32
 
     def __init__(
@@ -749,7 +749,7 @@ class EleMessageHseGetKeyInfo(EleMessageHse):
 
         :return: String representation of the key information or error message.
         """
-        if self.status == ResponseStatus.ELE_SUCCESS_IND.tag:
+        if self.status == ResponseStatus.ELE_SUCCESS_IND:
             return str(self.key_info)
         return "Failed to retrieve key information"
 
@@ -797,7 +797,7 @@ class EleMessageHseSmrEntryInstall(EleMessageHse):
     :cvar CMD_DESCRIPTOR_FORMAT: Binary format descriptor for the command structure.
     """
 
-    CMD = HseMessageIDs.SMR_ENTRY_INSTALL.tag
+    CMD = HseMessageIDs.SMR_ENTRY_INSTALL
     CMD_DESCRIPTOR_FORMAT = (
         LITTLE_ENDIAN
         + UINT8
@@ -873,7 +873,7 @@ class EleMessageHseSmrEntryInstall(EleMessageHse):
             raise SPSDKValueError("SMR data address must be provided")
         return pack(
             self.CMD_DESCRIPTOR_FORMAT,
-            self.access_mode.tag,  # accessMode
+            self.access_mode,  # accessMode
             self.entry_index,  # entryIndex
             RESERVED,
             RESERVED,  # reserved[2]
@@ -898,7 +898,7 @@ class EleMessageHseSmrEntryInstall(EleMessageHse):
         :return: String representation of the SMR installation result including entry index,
                  access mode, and success/failure status.
         """
-        if self.status == ResponseStatus.ELE_SUCCESS_IND.tag:
+        if self.status == ResponseStatus.ELE_SUCCESS_IND:
             return f"SMR entry {self.entry_index} installation ({self.access_mode.label.lower()}) successful"
         return f"SMR entry {self.entry_index} installation failed"
 
@@ -941,7 +941,7 @@ class EleMessageHseSmrVerify(EleMessageHse):
     :cvar CMD_DESCRIPTOR_FORMAT: Binary format descriptor for the command structure.
     """
 
-    CMD = HseMessageIDs.SMR_VERIFY.tag
+    CMD = HseMessageIDs.SMR_VERIFY
     CMD_DESCRIPTOR_FORMAT = LITTLE_ENDIAN + UINT8 + UINT8 + UINT16
 
     def __init__(
@@ -987,7 +987,7 @@ class EleMessageHseSmrVerify(EleMessageHse):
             self.CMD_DESCRIPTOR_FORMAT,
             self.entry_index,  # entryIndex
             RESERVED,  # reserved - RFU, set to 0
-            self.options.tag,  # options (hseSmrVerificationOptions_t)
+            self.options,  # options (hseSmrVerificationOptions_t)
         )
 
     def response_info(self) -> str:
@@ -999,7 +999,7 @@ class EleMessageHseSmrVerify(EleMessageHse):
         :return: String representation of the SMR verification result including
                  entry index, options, and success/failure status.
         """
-        if self.status == ResponseStatus.ELE_SUCCESS_IND.tag:
+        if self.status == ResponseStatus.ELE_SUCCESS_IND:
             return f"SMR entry {self.entry_index} verification successful (options: {self.options.label})"
         return f"SMR entry {self.entry_index} verification failed"
 
@@ -1022,7 +1022,7 @@ class EleMessageHseSmrEntryErase(EleMessageHse):
     :cvar CMD_DESCRIPTOR_FORMAT: Binary format specification for command descriptor.
     """
 
-    CMD = HseMessageIDs.SMR_ENTRY_ERASE.tag
+    CMD = HseMessageIDs.SMR_ENTRY_ERASE
     CMD_DESCRIPTOR_FORMAT = LITTLE_ENDIAN + UINT8 + UINT8 + UINT8 + UINT8
 
     def __init__(
@@ -1076,7 +1076,7 @@ class EleMessageHseSmrEntryErase(EleMessageHse):
         :return: String representation of the SMR entry erase result including
                  entry index and success/failure status.
         """
-        if self.status == ResponseStatus.ELE_SUCCESS_IND.tag:
+        if self.status == ResponseStatus.ELE_SUCCESS_IND:
             return f"SMR entry {self.entry_index} erase successful"
         return f"SMR entry {self.entry_index} erase failed"
 
@@ -1092,7 +1092,7 @@ class EleMessageHseImportKey(EleMessageHse):
     :cvar CMD_DESCRIPTOR_FORMAT: Binary format structure for the command descriptor.
     """
 
-    CMD = HseMessageIDs.IMPORT_KEY.tag
+    CMD = HseMessageIDs.IMPORT_KEY
     BASE_DESCRIPTOR_FORMAT = (
         LITTLE_ENDIAN
         + UINT32
@@ -1188,7 +1188,7 @@ class EleMessageHseImportKey(EleMessageHse):
 
         :return: String representation of the key import result.
         """
-        if self.status == ResponseStatus.ELE_SUCCESS_IND.tag:
+        if self.status == ResponseStatus.ELE_SUCCESS_IND:
             return f"Key import successful for key handle {self.key_handle!s}"
         return f"Key import failed for key handle {self.key_handle}"
 
@@ -1397,7 +1397,7 @@ class EleMessageHseFormatKeyCatalogs(EleMessageHse):
     :cvar CMD_DESCRIPTOR_FORMAT: Binary format structure for service descriptor.
     """
 
-    CMD = HseMessageIDs.FORMAT_KEY_CATALOGS.tag
+    CMD = HseMessageIDs.FORMAT_KEY_CATALOGS
     CMD_DESCRIPTOR_FORMAT = (
         LITTLE_ENDIAN + UINT32 + UINT32  # pNvmKeyCatalogCfg  # pRamKeyCatalogCfg
     )
@@ -1438,7 +1438,7 @@ class EleMessageHseFormatKeyCatalogs(EleMessageHse):
 
         :return: String representation of the key catalog formatting result.
         """
-        if self.status == ResponseStatus.ELE_SUCCESS_IND.tag:
+        if self.status == ResponseStatus.ELE_SUCCESS_IND:
             return "Key catalogs formatting successful"
         return "Key catalogs formatting failed"
 
@@ -1458,7 +1458,7 @@ class EleMessageHseEraseFirmware(EleMessageHse):
     :cvar CMD_DESCRIPTOR_FORMAT: Binary format specification for command descriptor.
     """
 
-    CMD = HseMessageIDs.ERASE_FW.tag
+    CMD = HseMessageIDs.ERASE_FW
     CMD_DESCRIPTOR_FORMAT = LITTLE_ENDIAN + UINT8 + UINT8 + UINT8 + UINT8  # reserved[4]
 
     def __init__(
@@ -1504,9 +1504,9 @@ class EleMessageHseEraseFirmware(EleMessageHse):
 
         :return: String representation of the firmware erase operation result.
         """
-        if self.status == ResponseStatus.ELE_SUCCESS_IND.tag:
+        if self.status == ResponseStatus.ELE_SUCCESS_IND:
             return "HSE Firmware erase operation successful"
-        if self.indication == HseResponseStatus.NOT_ALLOWED.tag:
+        if self.indication == HseResponseStatus.NOT_ALLOWED:
             return "HSE Firmware erase failed - Operation not allowed (check life cycle state)"
         return "HSE Firmware erase operation failed"
 
@@ -1527,7 +1527,7 @@ class EleMessageHseFirmwareIntegrityCheck(EleMessageHse):
     :cvar CMD_DESCRIPTOR_FORMAT: Binary format specification for command descriptor.
     """
 
-    CMD = HseMessageIDs.FW_INTEGRITY_CHECK.tag
+    CMD = HseMessageIDs.FW_INTEGRITY_CHECK
     CMD_DESCRIPTOR_FORMAT = (
         LITTLE_ENDIAN + UINT8 + UINT8 + UINT8 + UINT8
     )  # reserved[4] - no data structure used
@@ -1573,7 +1573,7 @@ class EleMessageHseFirmwareIntegrityCheck(EleMessageHse):
 
         :return: String representation of the firmware integrity check result.
         """
-        if self.status == ResponseStatus.ELE_SUCCESS_IND.tag:
+        if self.status == ResponseStatus.ELE_SUCCESS_IND:
             return "HSE Firmware integrity check passed - Firmware is valid"
         return "HSE Firmware integrity check failed - Firmware may be corrupted"
 
@@ -1596,7 +1596,7 @@ class EleMessageHseCoreResetEntryInstall(EleMessageHse):
     :cvar CMD_DESCRIPTOR_FORMAT: Binary format specification for command descriptor.
     """
 
-    CMD = HseMessageIDs.CORE_RESET_ENTRY_INSTALL.tag
+    CMD = HseMessageIDs.CORE_RESET_ENTRY_INSTALL
     CMD_DESCRIPTOR_FORMAT = LITTLE_ENDIAN + UINT8 + UINT8 + UINT8 + UINT8 + UINT32
 
     def __init__(
@@ -1657,7 +1657,7 @@ class EleMessageHseCoreResetEntryInstall(EleMessageHse):
         :return: String representation of the Core Reset entry installation result
                  including entry index and success/failure status.
         """
-        if self.status == ResponseStatus.ELE_SUCCESS_IND.tag:
+        if self.status == ResponseStatus.ELE_SUCCESS_IND:
             return f"Core Reset entry {self.entry_index} installation successful"
         return f"Core Reset entry {self.entry_index} installation failed"
 
@@ -1679,7 +1679,7 @@ class EleMessageHseCoreResetEntryErase(EleMessageHse):
     :cvar CMD_DESCRIPTOR_FORMAT: Binary format specification for command descriptor.
     """
 
-    CMD = HseMessageIDs.CORE_RESET_ENTRY_ERASE.tag
+    CMD = HseMessageIDs.CORE_RESET_ENTRY_ERASE
     CMD_DESCRIPTOR_FORMAT = LITTLE_ENDIAN + UINT8 + UINT8 + UINT8 + UINT8
 
     def __init__(
@@ -1733,7 +1733,7 @@ class EleMessageHseCoreResetEntryErase(EleMessageHse):
         :return: String representation of the Core Reset entry erase result
                  including entry index and success/failure status.
         """
-        if self.status == ResponseStatus.ELE_SUCCESS_IND.tag:
+        if self.status == ResponseStatus.ELE_SUCCESS_IND:
             return f"Core Reset entry {self.entry_index} erase successful"
         return f"Core Reset entry {self.entry_index} erase failed"
 
@@ -1753,7 +1753,7 @@ class EleMessageHseActivatePassiveBlock(EleMessageHse):
     :cvar CMD_DESCRIPTOR_FORMAT: Binary format specification for command descriptor.
     """
 
-    CMD = HseMessageIDs.ACTIVATE_PASSIVE_BLOCK.tag
+    CMD = HseMessageIDs.ACTIVATE_PASSIVE_BLOCK
     CMD_DESCRIPTOR_FORMAT = (
         LITTLE_ENDIAN + UINT8 + UINT8 + UINT8 + UINT8
     )  # reserved[4] - no data structure used
@@ -1800,6 +1800,6 @@ class EleMessageHseActivatePassiveBlock(EleMessageHse):
 
         :return: String representation of the activate passive block operation result.
         """
-        if self.status == ResponseStatus.ELE_SUCCESS_IND.tag:
+        if self.status == ResponseStatus.ELE_SUCCESS_IND:
             return "HSE Activate passive block operation successful - Passive block is now active"
         return "HSE Activate passive block operation failed"

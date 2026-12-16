@@ -68,7 +68,7 @@ class CmdUnlockBase(CmdBase):
         :param features: Engine-specific feature flags to unlock
         :param uid: Unique identifier required by certain engine/feature combinations
         """
-        super().__init__(engine.tag, length=8)
+        super().__init__(engine, length=8)
         self.features = features
         self.uid = uid
         if self._need_uid:
@@ -175,7 +175,7 @@ class CmdUnlockBase(CmdBase):
         :return: Parsed unlock command object (CmdUnlockSNVS, CmdUnlockCAAM,
                  CmdUnlockOCOTP, or generic unlock command).
         """
-        header = CmdHeader.parse(data, CmdTag.UNLK.tag)
+        header = CmdHeader.parse(data, CmdTag.UNLK)
         features = unpack_from(">L", data, header.size)[0]
         engine = EngineEnum.from_tag(header.param)
         uid = 0
@@ -218,7 +218,7 @@ class CmdUnlockBase(CmdBase):
             # Convert features bitmask to list of feature labels
             feature_labels = []
             for feature_enum in features_class:
-                if self.features & feature_enum.tag:
+                if self.features & feature_enum:
                     feature_labels.append(feature_enum.label)
 
             if feature_labels:
@@ -263,7 +263,7 @@ class CmdUnlock(CmdUnlockBase):
             features_str: list = (
                 unlock_features.split(",") if isinstance(unlock_features, str) else unlock_features
             )
-            features = [features_class.from_label(feature).tag for feature in features_str]
+            features: list[int] = [features_class.from_label(feature) for feature in features_str]
 
             kwargs["features"] = cls.calc_features_value(features)
         unlock_uid: str = cmd_cfg.get("Unlock_UID")
@@ -299,7 +299,7 @@ class CmdUnlock(CmdUnlockBase):
             # Convert features bitmask to list of feature labels
             feature_labels = []
             for feature_enum in features_class:
-                if self.features & feature_enum.tag:
+                if self.features & feature_enum:
                     feature_labels.append(feature_enum.label)
 
             if feature_labels:
@@ -387,9 +387,7 @@ class CmdUnlockOCOTP(CmdUnlock):
             defaults to 0
         :param uid: Unique ID required by some engine/feature combinations, defaults to 0
         """
-        super().__init__(
-            EngineEnum.OCOTP, features if isinstance(features, int) else features.tag, uid=uid
-        )
+        super().__init__(EngineEnum.OCOTP, features, uid=uid)
 
     @property
     def _need_uid(self) -> bool:
@@ -412,7 +410,7 @@ class CmdUnlockOCOTP(CmdUnlock):
 
         :return: True if Field Return activation should remain unlocked, False otherwise.
         """
-        return self.features & UnlockOCOTPFeaturesEnum.FIELD_RETURN.tag != 0
+        return self.features & UnlockOCOTPFeaturesEnum.FIELD_RETURN != 0
 
     @property
     def unlock_srk_rvk(self) -> bool:
@@ -424,7 +422,7 @@ class CmdUnlockOCOTP(CmdUnlock):
 
         :return: True if SRK revocation is unlocked, False otherwise.
         """
-        return self.features & UnlockOCOTPFeaturesEnum.SRK_REVOKE.tag != 0
+        return self.features & UnlockOCOTPFeaturesEnum.SRK_REVOKE != 0
 
     @property
     def unlock_csc(self) -> bool:
@@ -435,7 +433,7 @@ class CmdUnlockOCOTP(CmdUnlock):
 
         :return: True if SCS register should remain unlocked, False otherwise.
         """
-        return self.features & UnlockOCOTPFeaturesEnum.SCS.tag != 0
+        return self.features & UnlockOCOTPFeaturesEnum.SCS != 0
 
     @property
     def unlock_jtag(self) -> bool:
@@ -446,7 +444,7 @@ class CmdUnlockOCOTP(CmdUnlock):
 
         :return: True if JTAG unlock is supported, False otherwise.
         """
-        return self.features & UnlockOCOTPFeaturesEnum.JTAG.tag != 0
+        return self.features & UnlockOCOTPFeaturesEnum.JTAG != 0
 
     def __str__(self) -> str:
         """Get text description of the unlock command.
@@ -485,7 +483,7 @@ class CmdUnlockCAAM(CmdUnlock):
 
         :param features: Mask of unlock features or UnlockCAAMFeaturesEnum value, defaults to 0
         """
-        super().__init__(EngineEnum.CAAM, features if isinstance(features, int) else features.tag)
+        super().__init__(EngineEnum.CAAM, features)
 
     @property
     def unlock_mid(self) -> bool:
@@ -496,7 +494,7 @@ class CmdUnlockCAAM(CmdUnlock):
 
         :return: True if master ID registers should remain unlocked, False otherwise.
         """
-        return self.features & UnlockCAAMFeaturesEnum.MID.tag != 0
+        return self.features & UnlockCAAMFeaturesEnum.MID != 0
 
     @property
     def unlock_rng(self) -> bool:
@@ -508,7 +506,7 @@ class CmdUnlockCAAM(CmdUnlock):
 
         :return: True if RNG should be left un-instantiated, False otherwise.
         """
-        return self.features & UnlockCAAMFeaturesEnum.RNG.tag != 0
+        return self.features & UnlockCAAMFeaturesEnum.RNG != 0
 
     @property
     def unlock_mfg(self) -> bool:
@@ -519,7 +517,7 @@ class CmdUnlockCAAM(CmdUnlock):
 
         :return: True if Master Key write is unlocked, False otherwise.
         """
-        return self.features & UnlockCAAMFeaturesEnum.MFG.tag != 0
+        return self.features & UnlockCAAMFeaturesEnum.MFG != 0
 
     def __str__(self) -> str:
         """Get string representation of the unlock command.
@@ -563,7 +561,7 @@ class CmdUnlockSNVS(CmdUnlock):
 
         :param features: Mask of unlock features, either as integer or UnlockSNVSFeaturesEnum value.
         """
-        super().__init__(EngineEnum.SNVS, features if isinstance(features, int) else features.tag)
+        super().__init__(EngineEnum.SNVS, features)
 
     @property
     def unlock_lp_swr(self) -> bool:
@@ -574,7 +572,7 @@ class CmdUnlockSNVS(CmdUnlock):
 
         :return: True if LP SW reset should remain unlocked, False otherwise.
         """
-        return self.features & UnlockSNVSFeaturesEnum.LP_SWR.tag != 0
+        return self.features & UnlockSNVSFeaturesEnum.LP_SWR != 0
 
     @property
     def unlock_zmk_write(self) -> bool:
@@ -582,7 +580,7 @@ class CmdUnlockSNVS(CmdUnlock):
 
         :return: True if ZMK write is unlocked, False otherwise.
         """
-        return self.features & UnlockSNVSFeaturesEnum.ZMK_WRITE.tag != 0
+        return self.features & UnlockSNVSFeaturesEnum.ZMK_WRITE != 0
 
     def __str__(self) -> str:
         """Get text description of the unlock command.

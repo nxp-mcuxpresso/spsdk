@@ -34,7 +34,8 @@ mode in addition needs the console output to be multiplexed to fastboot (``CONFI
 the response.
 
 - NXP U-Boot (`nxp-imx/uboot-imx <https://github.com/nxp-imx/uboot-imx>`_) from release ``lf-6.18.20-2.0.0``
-  builds the ``ele_message`` command by default for i.MX 8ULP and i.MX 9 devices. ``CONFIG_CONSOLE_MUX`` is
+  always builds the ``ele_message`` command for i.MX 8ULP and i.MX 9 devices, regardless of
+  ``CONFIG_AHAB_BOOT``. ``CONFIG_CONSOLE_MUX`` is
   selected by ``CONFIG_FASTBOOT_UUU_SUPPORT``, which is enabled in the default configurations of the NXP
   evaluation boards. The U-Boot from the prebuilt i.MX Linux BSP images of this release or newer can be used
   without any change.

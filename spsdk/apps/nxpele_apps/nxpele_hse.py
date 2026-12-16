@@ -700,7 +700,7 @@ def fw_erase(ele_handler: EleMessageHandler) -> None:
 
     click.echo(cmd.response_info())
 
-    if cmd.status != ResponseStatus.ELE_SUCCESS_IND.tag:
+    if cmd.status != ResponseStatus.ELE_SUCCESS_IND:
         click.echo(cmd.response_status())
 
 
@@ -724,7 +724,7 @@ def fw_integrity_check(ele_handler: EleMessageHandler) -> None:
 
     click.echo(cmd.response_info())
 
-    if cmd.status != ResponseStatus.ELE_SUCCESS_IND.tag:
+    if cmd.status != ResponseStatus.ELE_SUCCESS_IND:
         click.echo(cmd.response_status())
 
 

@@ -56,19 +56,17 @@ def process_config_file(config_path: str, destination: str) -> tuple[str, str, s
 @pytest.mark.parametrize(
     "config_file,device",
     [
-        # ECC256 configurations
-        ("sb4_ecc256_basic.yaml", "mcxn556s"),
-        ("sb4_ecc256_encrypted.yaml", "mcxn556s"),
-        ("sb4_ecc256_unencrypted.yaml", "mcxn556s"),
-        ("sb4_ecc256_image_version.yaml", "mcxn556s"),
-        ("sb4_ecc256_fuse_version.yaml", "mcxn556s"),
         # ECC384 configurations
+        ("sb4_ecc384_encrypted.yaml", "mcxn556s"),
+        ("sb4_ecc384_unencrypted.yaml", "mcxn556s"),
+        ("sb4_ecc384_image_version.yaml", "mcxn556s"),
+        ("sb4_ecc384_fuse_version.yaml", "mcxn556s"),
         ("sb4_ecc384_basic.yaml", "mcxn556s"),
         # ECC521 configurations
         ("sb4_ecc521_basic.yaml", "mcxn556s"),
         # PQC MLDSA configurations
         ("sb4_mldsa_basic.yaml", "mcxn556s"),
-        ("sb4_ecc256_mldsa_dual.yaml", "mcxn556s"),
+        ("sb4_ecc384_mldsa87_dual.yaml", "mcxn556s"),
         # Various settings combinations
         ("sb4_kdk_access_rights_1.yaml", "mcxn556s"),
         ("sb4_kdk_access_rights_2.yaml", "mcxn556s"),
@@ -147,11 +145,10 @@ def test_nxpimage_sb40(
 @pytest.mark.parametrize(
     "config_file,device",
     [
-        ("sb4_ecc256_basic.yaml", "mcxn556s"),
         ("sb4_ecc384_basic.yaml", "mcxn556s"),
         ("sb4_ecc521_basic.yaml", "mcxn556s"),
         ("sb4_mldsa_basic.yaml", "mcxn556s"),
-        ("sb4_ecc256_mldsa_dual.yaml", "mcxn556s"),
+        ("sb4_ecc384_mldsa87_dual.yaml", "mcxn556s"),
     ],
 )
 def test_nxpimage_sb40_parse(
@@ -270,7 +267,7 @@ def test_nxpimage_sb40_signature_validation(
     cli_runner: CliRunner, nxpimage_data_dir: str, tmpdir: str
 ) -> None:
     """Test that SB4 signatures are properly validated."""
-    config_file = "sb4_ecc256_basic.yaml"
+    config_file = "sb4_ecc384_basic.yaml"
     device = "mcxn556s"
 
     with use_working_directory(nxpimage_data_dir):
@@ -299,8 +296,8 @@ def test_nxpimage_sb40_rollback_protection(
 ) -> None:
     """Test SB4 rollback protection with different version configurations."""
     test_cases = [
-        ("sb4_ecc256_image_version.yaml", "Image version test"),
-        ("sb4_ecc256_fuse_version.yaml", "Fuse version test"),
+        ("sb4_ecc384_image_version.yaml", "Image version test"),
+        ("sb4_ecc384_fuse_version.yaml", "Fuse version test"),
     ]
 
     device = "mcxn556s"
@@ -334,7 +331,7 @@ def test_nxpimage_sb40_dual_signing(
     cli_runner: CliRunner, nxpimage_data_dir: str, tmpdir: str
 ) -> None:
     """Test SB4 dual signing (ECC + PQC) functionality."""
-    config_file = "sb4_ecc256_mldsa_dual.yaml"
+    config_file = "sb4_ecc384_mldsa87_dual.yaml"
     device = "mcxn556s"
 
     with use_working_directory(nxpimage_data_dir):
@@ -368,8 +365,8 @@ def test_nxpimage_sb40_dual_signing(
 @pytest.mark.parametrize(
     "config_file,device",
     [
-        ("sb4_ecc256_basic.yaml", "mcxn556s"),
-        ("sb4_ecc256_mldsa_dual.yaml", "mcxn556s"),
+        ("sb4_ecc384_basic.yaml", "mcxn556s"),
+        ("sb4_ecc384_mldsa87_dual.yaml", "mcxn556s"),
     ],
 )
 def test_nxpimage_sb40_image_info(nxpimage_data_dir: str, config_file: str, device: str) -> None:
@@ -411,7 +408,7 @@ def test_nxpimage_sb40_image_info(nxpimage_data_dir: str, config_file: str, devi
 @pytest.mark.parametrize(
     "config_file,device",
     [
-        ("sb4_ecc256_basic.yaml", "mcxn556s"),
+        ("sb4_ecc384_basic.yaml", "mcxn556s"),
     ],
 )
 def test_nxpimage_sb40_verify_command(
@@ -445,7 +442,7 @@ def test_sb40_api_srk_array_count(nxpimage_data_dir: str, srk_count: int) -> Non
     """Test that SB4.0 API rejects SRK array with other than four keys, same as CLI does."""
     with use_working_directory(nxpimage_data_dir):
         config = Config.create_from_file(
-            f"{nxpimage_data_dir}/workspace/cfgs/mcxn556s/sb4_ecc256_basic.yaml"
+            f"{nxpimage_data_dir}/workspace/cfgs/mcxn556s/sb4_ecc384_basic.yaml"
         )
         config["srk_table"]["srk_array"] = config["srk_table"]["srk_array"][:srk_count]
 

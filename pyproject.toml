@@ -184,6 +184,7 @@ excluded_files = [
     "spsdk/__version__.py",
     ".github/workflows/python-ci.yml",
     ".github/workflows/deploy.yml",
+    ".github/workflows/github-release.yml",
 ]
 
 

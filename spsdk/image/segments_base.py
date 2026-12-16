@@ -84,5 +84,4 @@ class SegmentBase(FeatureBaseClass):
                 MemoryType.from_label(memory)
                 for memory in DatabaseManager().quick_info.features_data.get_mem_types(cls.FEATURE)
             ),
-            key=lambda memory_type: memory_type.tag,
         )

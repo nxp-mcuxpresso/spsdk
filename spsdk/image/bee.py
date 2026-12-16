@@ -458,7 +458,7 @@ class BeeProtectRegionBlock(BeeBaseClass):
             self.fac_count,
             self._start_addr,
             self._end_addr,
-            self.mode.tag,
+            self.mode,
             self.lock_options,
             self.counter[::-1],  # bytes swapped: reversed order
             b"\x00" * 32,

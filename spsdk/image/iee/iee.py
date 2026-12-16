@@ -190,7 +190,7 @@ class IeeKeyBlobAttribute:
 
         :return: Exported binary data as bytes.
         """
-        return pack(self._FORMAT, self.lock.tag, self.key_attribute.tag, self.aes_mode.tag, 0)
+        return pack(self._FORMAT, self.lock, self.key_attribute, self.aes_mode, 0)
 
 
 class IeeKeyBlob:

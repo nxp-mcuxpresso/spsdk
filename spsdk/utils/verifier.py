@@ -537,7 +537,7 @@ class Verifier:
             else:
                 assert isinstance(record, Verifier)
                 res = record.result
-            if res.tag > ret.tag:
+            if res > ret:
                 ret = res
                 if ret == VerifierResult.ERROR:
                     break

@@ -980,7 +980,7 @@ def test_nxpimage_mbi_signed_mcxe31(
     "config_file,device,sign_digest",
     [
         pytest.param(
-            "mb_xip_signed_ecc256_mldsa65.yaml",
+            "mb_xip_signed_ecc384_mldsa87.yaml",
             "mcxn556s",
             "SHA384",
         ),

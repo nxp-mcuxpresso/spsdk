@@ -343,7 +343,9 @@ DCRSR
 dcrsr
 dcfg
 DEADBEEFDEADBEEFDEADBEEFDEADBEEF
+deassert
 deasserting
+deassertion
 debabe
 debugcredential
 DEBUGEN
@@ -437,6 +439,7 @@ eabi
 EATZ
 ebff
 EBNF
+eccp
 ECDH
 ecid
 ecparam
@@ -587,6 +590,7 @@ genkey
 GENSIGNK
 genuinity
 getattr
+getnewargs
 GETCUSTMKSK
 getfixturevalue
 getg
@@ -753,6 +757,7 @@ keyblob
 keyblobs
 KEYCHAL
 KEYEN
+keyfactor
 KEYFLUSH
 keygen
 keyid
@@ -1658,6 +1663,7 @@ venv
 verificator
 VFAT
 vidpids
+winerror
 virtualprobe
 Vitula
 viverra
@@ -1733,6 +1739,7 @@ xunit
 xxevk
 xxxs
 Yocto
+YubiKey
 zeroize
 zeroized
 zipfiles

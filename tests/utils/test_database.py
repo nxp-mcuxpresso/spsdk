@@ -996,6 +996,18 @@ def test_usb_id_load() -> None:
     assert usb.pid == 0x0021
 
 
+def test_usb_id_transport_defaults_to_hid() -> None:
+    """Test UsbId defaults transport to HID when not provided."""
+    usb = UsbId.load({"vid": 0x1FC9, "pid": 0x0021})
+    assert usb.transport == "hid"
+
+
+def test_usb_id_transport_is_loaded() -> None:
+    """Test UsbId loads transport from config."""
+    usb = UsbId.load({"vid": 0x1FC9, "pid": 0x0021, "transport": "ocp"})
+    assert usb.transport == "ocp"
+
+
 # UsbIdArray
 
 
@@ -1408,6 +1420,24 @@ def test_isp_cfg_get_usb_ids() -> None:
     ids = isp.get_usb_ids("mboot")
     assert len(ids) == 1
     assert ids[0].vid == 0x1234
+
+
+def test_isp_cfg_get_usb_ids_transport_filter() -> None:
+    """get_usb_ids returns only IDs matching requested transport."""
+    rom = Bootloader.load(
+        {
+            "protocol": "mboot",
+            "interfaces": ["usb"],
+            "usb": [
+                {"vid": 0x1234, "pid": 0x5678, "transport": "hid"},
+                {"vid": 0x1234, "pid": 0x5679, "transport": "ocp"},
+            ],
+        }
+    )
+    isp = IspCfg(rom=rom, flashloader=Bootloader.load({}))
+    ids = isp.get_usb_ids("mboot", transport="ocp")
+    assert len(ids) == 1
+    assert ids[0].pid == 0x5679
 
 
 def test_isp_cfg_get_usb_ids_wrong_proto() -> None:

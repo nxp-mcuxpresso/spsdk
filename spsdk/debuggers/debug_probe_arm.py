@@ -152,7 +152,9 @@ class DebugProbeCoreSightOnly(DebugProbe):
     DPVER_MASK = 0x0000F000  # DP version field in DP_IDR (bits [15:12])
     DPVER_SHIFT = 12
     DPVER_ADIv6 = 3  # DP version value for ADIv6 (DPv3)
-    AP_IDR_REG_ADIv6 = 0xDFC  # APv2 IDR register address (ADIv6)
+    # ADIv6 (APv2) keeps the ADIv5 AP register layout, but moves the AP register bank to
+    # offset 0xD00 of the 4KB AP block (MEM-AP CSW 0xD00, TAR 0xD04, DRW 0xD0C, IDR 0xDFC).
+    ADIV6_AP_REG_BANK_OFFSET = 0xD00
 
     # ADIv6 DP address size autodetection. DPIDR1 (DP bank 1) reports the address size
     # of the DP address bus in its ASIZE field; when ASIZE > 32 the SELECT1 register
@@ -216,6 +218,7 @@ class DebugProbeCoreSightOnly(DebugProbe):
     DP_CTRL_STAT_REG = 0x04
 
     AP_IDR_REG = 0xFC  # APv1 IDR register address (ADIv5)
+    AP_IDR_REG_ADIv6 = ADIV6_AP_REG_BANK_OFFSET | AP_IDR_REG  # APv2 IDR register address (ADIv6)
 
     CSYSPWRUPACK = 0x80 << 24
     CSYSPWRUPREQ = 0x40 << 24
@@ -444,18 +447,20 @@ class DebugProbeCoreSightOnly(DebugProbe):
 
         For ADIv5 the access port is an AP index (0-255) shifted to bits [31:24]
         and combined with the register offset.
-        For ADIv6 the access port is already a real AP base address, so it is only
-        ORed with the register offset.
+        For ADIv6 the access port is already a real AP base address. The AP registers keep
+        their ADIv5 layout, but are located in the APv2 register bank at offset 0xD00 of the
+        4KB AP block, so the bank offset is ORed in as well (e.g. CSW 0x00 -> 0xD00, IDR
+        0xFC -> 0xDFC). As it is ORed, the AP may be given by its block (0x2000) or by its
+        register bank (0x2D00) address.
 
         :param access_port: AP index (ADIv5) or AP base address (ADIv6).
-        :param address: Register address offset.
+        :param address: AP register offset as defined by ADIv5 (0x00-0xFC).
         :return: Computed coresight address.
         :raises SPSDKValueError: If access port index exceeds 255 (ADIv5 only).
         """
         if self.adi_version == 6:
             # ADIv6: access_port is already a real AP address (e.g., 0x00002000).
-            # Just OR with the register offset.
-            return access_port | address
+            return access_port | self.ADIV6_AP_REG_BANK_OFFSET | address
         # ADIv5: access_port is an index (0-255), shift to bits [31:24].
         if access_port > 255:
             raise SPSDKValueError("Invalid value of access port")
@@ -706,7 +711,7 @@ class DebugProbeCoreSightOnly(DebugProbe):
                             idr = self.coresight_reg_read(
                                 access_port=True,
                                 addr=self.get_coresight_ap_address(
-                                    access_port=i, address=self._ap_idr_reg()
+                                    access_port=i, address=self.AP_IDR_REG
                                 ),
                             )
                         logger.debug(f"AP{i} IDR: 0x{idr:08X}")
@@ -1069,7 +1074,8 @@ class DebugProbeCoreSightOnly(DebugProbe):
         2. Performs bulk 32-bit aligned writes for the main data block.
         3. Handles any remaining bytes using 8-bit writes.
         This approach ensures efficient writing for aligned data while correctly
-        handling unaligned start and end addresses.
+        handling unaligned start and end addresses. The Debug Port sticky error flags are
+        checked at the end, so a write rejected by the target is reported as an error.
 
         :param addr: The starting address to write to.
         :param data: The data to be written, as a bytes object.
@@ -1081,6 +1087,7 @@ class DebugProbeCoreSightOnly(DebugProbe):
             raise SPSDKError(
                 f"Memory space '{space.label}' is not supported on ARM CoreSight probes. Only 'data' is valid."
             )
+        start_addr = addr
         end_addr = addr + len(data)
         data_index = 0
 
@@ -1141,6 +1148,8 @@ class DebugProbeCoreSightOnly(DebugProbe):
             addr += bytes_to_write
             data_index += bytes_to_write
 
+        self._check_mem_ap_transfer_errors(f"Memory write at 0x{start_addr:08X}")
+
     @no_type_check
     # pylint: disable=no-self-argument
     def get_dbgmlbx_ap(func: Any):
@@ -1186,7 +1195,7 @@ class DebugProbeCoreSightOnly(DebugProbe):
                             idr = self.coresight_reg_read_safe(
                                 access_port=True,
                                 addr=self.get_coresight_ap_address(
-                                    access_port=i, address=self._dbgmlbx_idr_address(IDR_ADDRESS)
+                                    access_port=i, address=IDR_ADDRESS
                                 ),
                             )
                         if idr == IDR_VALUE:
@@ -1208,8 +1217,7 @@ class DebugProbeCoreSightOnly(DebugProbe):
                 idr = self.coresight_reg_read_safe(
                     access_port=True,
                     addr=self.get_coresight_ap_address(
-                        access_port=self.dbgmlbx_ap_ix,
-                        address=self._dbgmlbx_idr_address(IDR_ADDRESS),
+                        access_port=self.dbgmlbx_ap_ix, address=IDR_ADDRESS
                     ),
                 )
                 if idr != IDR_VALUE:
@@ -1313,6 +1321,27 @@ class DebugProbeCoreSightOnly(DebugProbe):
                 ) from e
         finally:
             self.last_accessed_ap = -1
+
+    def _check_mem_ap_transfer_errors(self, operation: str) -> None:
+        """Check the Debug Port sticky error flags after MEM-AP transfers.
+
+        MEM-AP writes are posted: the AP write is acknowledged before the transfer on the
+        target bus is finished, so a failing transfer is reported only by the sticky error
+        flags in DP CTRL/STAT. The flags are cleared before the error is raised.
+
+        :param operation: Description of the checked operation used in the error message.
+        :raises SPSDKDebugProbeTransferError: If any sticky error flag is set.
+        """
+        ctrl_stat = self.coresight_reg_read_safe(access_port=False, addr=self.DP_CTRL_STAT_REG)
+        if ctrl_stat & self.DP_CTRL_STAT_ERROR_MASK:
+            try:
+                self.clear_sticky_errors()
+            except SPSDKError as exc:
+                logger.debug(f"Failed to clear sticky errors: {exc}")
+            raise SPSDKDebugProbeTransferError(
+                f"{operation} failed, the debug port reports a transfer error "
+                f"(DP CTRL/STAT: 0x{ctrl_stat:08X})."
+            )
 
     def _reinit_target(self) -> None:
         """Re-initialize the Probe connection.
@@ -1610,21 +1639,6 @@ class DebugProbeCoreSightOnly(DebugProbe):
                 f"ADIv6 AP address size detection FAILED ({exc}), defaulting to 32 bits"
             )
             self.adiv6_addr_size = 32
-
-    def _ap_idr_reg(self) -> int:
-        """Return the AP IDR register offset for the detected ADI version.
-
-        :return: 0xDFC for ADIv6 (APv2 IDR) or 0xFC for ADIv5 (APv1 IDR).
-        """
-        return self.AP_IDR_REG_ADIv6 if self.adi_version == 6 else self.AP_IDR_REG
-
-    def _dbgmlbx_idr_address(self, adiv5_idr_offset: int) -> int:
-        """Return the debug mailbox IDR register offset for the detected ADI version.
-
-        :param adiv5_idr_offset: IDR offset used on ADIv5 (typically 0xFC).
-        :return: 0xDFC for ADIv6 (APv2 IDR) or the provided ADIv5 offset otherwise.
-        """
-        return self.AP_IDR_REG_ADIv6 if self.adi_version == 6 else adiv5_idr_offset
 
     def _ap_scan_candidates(self, adiv5_indices: list[int]) -> list[tuple[int, int]]:
         """Return the AP scan domain for the detected ADI version.

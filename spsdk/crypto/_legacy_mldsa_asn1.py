@@ -23,6 +23,12 @@ LEGACY_MLDSA_OID_MAP = {
     "1.3.6.1.4.1.2.267.12.8.7": 5,
 }
 
+OPENSSL_MLDSA_OID_MAP = {
+    "2.16.840.1.101.3.4.3.17": 2,
+    "2.16.840.1.101.3.4.3.18": 3,
+    "2.16.840.1.101.3.4.3.19": 5,
+}
+
 
 class LegacyKeyInfo(univ.Sequence):
     """Legacy key metadata envelope."""
@@ -91,9 +97,11 @@ def _pem_to_der(data: bytes) -> bytes:
 
 def _get_legacy_level(oid: str) -> int:
     """Translate a legacy ML-DSA OID into an SPSDK level."""
-    if oid not in LEGACY_MLDSA_OID_MAP:
-        raise SPSDKError(f"Unsupported legacy ML-DSA OID: {oid}")
-    return LEGACY_MLDSA_OID_MAP[oid]
+    if oid in LEGACY_MLDSA_OID_MAP:
+        return LEGACY_MLDSA_OID_MAP[oid]
+    if oid in OPENSSL_MLDSA_OID_MAP:
+        return OPENSSL_MLDSA_OID_MAP[oid]
+    raise SPSDKError(f"Unsupported ML-DSA OID: {oid}")
 
 
 def extract_legacy_mldsa_public(data: bytes) -> tuple[int, bytes]:

@@ -122,6 +122,8 @@ features:
       SHA3_256: [0x04, "SHA3_256", "SHA3-256 hash algorithm"]
       SHA3_384: [0x05, "SHA3_384", "SHA3-384 hash algorithm"]
       SHA3_512: [0x06, "SHA3_512", "SHA3-512 hash algorithm"]
+    # Image hash algorithms supported by container version 2
+    image_hash_algorithms_v2: [sha256, sha384, sha512, sha3_256, sha3_384, sha3_512]
 
     srk_sets:
       __replace__: true

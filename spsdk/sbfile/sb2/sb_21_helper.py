@@ -359,6 +359,7 @@ class SB21Helper:
         byte_swap = valid_keyblob["keyblob_content"][0].get("byte_swap", False)
 
         keyblob = KeyBlob(start_addr=start_addr, end_addr=end_addr, key=key, counter_iv=counter)
+        msg_prefix = f"Encrypt command (keyblob_id={keyblob_id}, file={cmd_args.get('file')}): "
 
         # Encrypt only if the ADE and VLD flags are set
         if bool(end_addr & keyblob.KEY_FLAG_ADE) and bool(end_addr & keyblob.KEY_FLAG_VLD):
@@ -376,15 +377,19 @@ class SB21Helper:
                 ]
                 hint = f" The image is within key blob {other_ids}." if other_ids else ""
                 logger.warning(
-                    f"Encrypt command (keyblob_id={keyblob_id}, file={cmd_args.get('file')}): "
-                    f"Image address range {hex(address)}-{hex(image_end)} is not within key blob:"
-                    f" {hex(start_addr)}-{hex(end_addr)}.{hint}"
+                    f"{msg_prefix}Image address range {hex(address)}-{hex(image_end)} is not "
+                    f"within key blob: {hex(start_addr)}-{hex(end_addr)}.{hint}"
                     " Ignore this if flash remap feature is used."
                 )
             encoded_data = keyblob.encrypt_image(
                 base_address=address, data=data, byte_swap=byte_swap
             )
         else:
+            logger.warning(
+                f"{msg_prefix}Key blob {keyblob_id} is not enabled, the ADE and VLD flags "
+                f"(bits 0x{keyblob.KEY_FLAG_ADE | keyblob.KEY_FLAG_VLD:x}) are not set in the "
+                f"end address {hex(end_addr)}. The image at {hex(address)} is NOT encrypted."
+            )
             encoded_data = data
 
         return CmdLoad(address, encoded_data)

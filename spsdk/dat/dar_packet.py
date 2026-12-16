@@ -206,6 +206,15 @@ class DebugAuthenticateResponse(FeatureBaseClass):
         return db.get_bool(DatabaseManager.SIGNING, "pss_padding", False)
 
     @classmethod
+    def get_supported_families(cls, include_predecessors: bool = False) -> list[FamilyRevision]:
+        """Get families supporting the debug authentication.
+
+        :param include_predecessors: Whether to include predecessor families in the result.
+        :return: List of supported family revisions.
+        """
+        return DebugCredentialCertificate.get_supported_families(include_predecessors)
+
+    @classmethod
     def get_validation_schemas(cls, family: FamilyRevision) -> list[dict[str, Any]]:
         """Get validation schemas for DAR packet configuration.
 

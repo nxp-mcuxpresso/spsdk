@@ -132,19 +132,19 @@ class Crc:
 
 
 CRC_ALGORITHMS = {
-    CrcAlg.CRC32: CrcConfig(
+    CrcAlg.CRC32.label: CrcConfig(
         polynomial=0x104C11DB7,
         initial_value=0x00000000,
         final_xor=0xFFFFFFFF,
         reverse=True,
     ),
-    CrcAlg.CRC32_MPEG: CrcConfig(
+    CrcAlg.CRC32_MPEG.label: CrcConfig(
         polynomial=0x104C11DB7,
         initial_value=0xFFFFFFFF,
         final_xor=0x00000000,
         reverse=False,
     ),
-    CrcAlg.CRC16_XMODEM: CrcConfig(
+    CrcAlg.CRC16_XMODEM.label: CrcConfig(
         polynomial=0x11021,
         initial_value=0x0000,
         final_xor=0x0000,
@@ -166,7 +166,7 @@ def from_crc_algorithm(crc_alg: CrcAlg | str) -> Crc:
     """
     if isinstance(crc_alg, str):
         crc_alg = CrcAlg.from_label(crc_alg.lower())
-    if crc_alg not in CRC_ALGORITHMS:
+    if crc_alg.label not in CRC_ALGORITHMS:
         raise SPSDKKeyError(f"Unknown CRC algorithm name: {crc_alg}")
-    alg = CRC_ALGORITHMS[crc_alg]
+    alg = CRC_ALGORITHMS[crc_alg.label]
     return Crc(alg)

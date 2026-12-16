@@ -136,7 +136,7 @@ class MbootBulkProtocol(MbootProtocolBase):
         :param report_id: ID of the report identifying the frame type.
         :return: Encoded frame as bytes ready for USB transmission.
         """
-        raw_data = pack("<2BH", report_id.tag, 0x00, len(data))
+        raw_data = pack("<2BH", report_id, 0x00, len(data))
         raw_data += data
         logger.trace(f"OUT[{len(raw_data)}]: {', '.join(f'{b:02X}' for b in raw_data)}")
         return raw_data

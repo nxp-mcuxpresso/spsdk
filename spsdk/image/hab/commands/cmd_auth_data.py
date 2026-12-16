@@ -128,7 +128,7 @@ class CmdAuthData(CmdBase):
         :raises SPSDKValueError: When both private key and signature provider are specified.
         :raises SPSDKError: When private key doesn't match the certificate's public key.
         """
-        super().__init__(flags.tag)
+        super().__init__(flags)
         self.key_index = key_index
         self.sig_format = sig_fmt
         self.engine = engine
@@ -173,7 +173,7 @@ class CmdAuthData(CmdBase):
         """
         if value not in AuthDataFlagsEnum:
             raise SPSDKError("Incorrect flag")
-        self._header.param = value.tag
+        self._header.param = value
 
     @property
     def key_index(self) -> int:
@@ -503,8 +503,8 @@ class CmdAuthData(CmdBase):
         raw_data += pack(
             ">4BL",
             self.key_index,
-            self.sig_format.tag,
-            self.engine.tag,
+            self.sig_format,
+            self.engine,
             self.engine_cfg,
             self.location,
         )
@@ -522,7 +522,7 @@ class CmdAuthData(CmdBase):
         :param data: Binary data to be parsed into command structure.
         :return: Parsed AuthData command object.
         """
-        header = CmdHeader.parse(data, CmdTag.AUT_DAT.tag)
+        header = CmdHeader.parse(data, CmdTag.AUT_DAT)
         key, sig_format, eng, cfg, location = unpack_from(">4BL", data, header.size)
 
         flags = AuthDataFlagsEnum.from_tag(header.param)

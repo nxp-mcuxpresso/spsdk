@@ -46,8 +46,9 @@ from spsdk.dat.dm_commands import (
 )
 from spsdk.exceptions import SPSDKError, SPSDKIOError
 from spsdk.utils.config import Config
+from spsdk.utils.database import DatabaseManager
 from spsdk.utils.exceptions import SPSDKTimeoutError
-from spsdk.utils.family import FamilyRevision
+from spsdk.utils.family import FamilyRevision, get_db
 from spsdk.utils.misc import load_binary, use_working_directory
 from spsdk.utils.verifier import VerifierResult
 
@@ -654,6 +655,46 @@ class TestDebugMailboxCommandRun:
         ]
         result = cmd.run([0x1000])
         assert result == [0x11111111, 0x22222222, 0x33333333, 0x44444444]
+
+
+# ---------------------------------------------------------------------------
+# dm_commands  – DBG_AUTH_START on mimxrtl3450 (SPSDK-7350)
+# ---------------------------------------------------------------------------
+
+
+class TestMimxrtl3450DebugAuthStart:
+    """Tests for DBG_AUTH_START timing on mimxrtl3450."""
+
+    def test_challenge_read_after_answer_ready(self) -> None:
+        """The challenge is read only after the device answered DBG_AUTH_START.
+
+        Right after the debug mailbox reset the device needs about 3 s (A0) to answer
+        DBG_AUTH_START. A RETURN read stalls until the answer is ready, and when the debug
+        probe aborts the stalled read, the answer is lost. So the model fails every RETURN
+        read sent before the answer is ready, as the device did with
+        'The Debug Mailbox read operation ends on timeout'.
+        """
+        answer_ready_time = 2.9
+        now = 0.0
+        dac = list(range(0x100, 0x100 + 26))
+        answers = [0x801A_0000, *dac]
+
+        def sleep(seconds: float) -> None:
+            nonlocal now
+            now += seconds
+
+        def read_return() -> int:
+            if now < answer_ready_time:
+                raise SPSDKTimeoutError("The Debug Mailbox read operation ends on timeout.")
+            return answers.pop(0)
+
+        dm = _make_mock_dm()
+        dm.command_delays = get_db(FamilyRevision("mimxrtl3450")).get_dict(
+            DatabaseManager.DAT, "command_delays", {}
+        )
+        dm.read_return.side_effect = read_return
+        with patch("spsdk.dat.dm_commands.time.sleep", side_effect=sleep):
+            assert DebugAuthenticationStart(dm).run() == dac
 
 
 # ---------------------------------------------------------------------------

@@ -74,7 +74,7 @@ class BootSectionV2(BaseClass):
 
         :return: True if this is the last section, False otherwise.
         """
-        return self._header.flags & EnumSectionFlag.LAST_SECT.tag != 0
+        return self._header.flags & EnumSectionFlag.LAST_SECT != 0
 
     @is_last.setter
     def is_last(self, value: bool) -> None:
@@ -87,9 +87,9 @@ class BootSectionV2(BaseClass):
         :param value: True if this is the last section, False otherwise.
         """
         assert isinstance(value, bool)
-        self._header.flags = EnumSectionFlag.BOOTABLE.tag
+        self._header.flags = EnumSectionFlag.BOOTABLE
         if value:
-            self._header.flags |= EnumSectionFlag.LAST_SECT.tag
+            self._header.flags |= EnumSectionFlag.LAST_SECT
 
     @property
     def hmac_count(self) -> int:
@@ -142,7 +142,7 @@ class BootSectionV2(BaseClass):
         :param zero_filling: If True, the section will be zero-filled, defaults to False.
         """
         self._header = CmdHeader(
-            EnumCmdTag.TAG.tag, EnumSectionFlag.BOOTABLE.tag, zero_filling=zero_filling
+            EnumCmdTag.TAG, EnumSectionFlag.BOOTABLE, zero_filling=zero_filling
         )
         self._commands: list[CmdBaseClass] = []
         self._hmac_count = hmac_count
@@ -410,7 +410,7 @@ class CertSectionV2(BaseClass):
         """
         assert isinstance(cert_block, CertBlockV1)
         self._header = CmdHeader(
-            EnumCmdTag.TAG.tag, EnumSectionFlag.CLEARTEXT.tag | EnumSectionFlag.LAST_SECT.tag
+            EnumCmdTag.TAG, EnumSectionFlag.CLEARTEXT | EnumSectionFlag.LAST_SECT
         )
         self._header.address = self.SECT_MARK
         self._header.count = cert_block.raw_size // 16
@@ -507,7 +507,7 @@ class CertSectionV2(BaseClass):
         header = CmdHeader.parse(header_encrypted)
         if header.tag != EnumCmdTag.TAG:
             raise SPSDKError(f"Invalid Header TAG: 0x{header.tag:02X}")
-        if header.flags != (EnumSectionFlag.CLEARTEXT.tag | EnumSectionFlag.LAST_SECT.tag):
+        if header.flags != (EnumSectionFlag.CLEARTEXT | EnumSectionFlag.LAST_SECT):
             raise SPSDKError(f"Invalid Header FLAGS: 0x{header.flags:02X}")
         if header.address != cls.SECT_MARK:
             raise SPSDKError(f"Invalid Section Mark: 0x{header.address:08X}")

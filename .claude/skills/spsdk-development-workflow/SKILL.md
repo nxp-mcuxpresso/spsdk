@@ -17,12 +17,18 @@ This skill documents the approved development process for SPSDK. Follow this wor
 - **URL**: https://jira.sw.nxp.com/
 - **Project**: SPSDK
 - **Ticket Format**: SPSDK-XXXX
-- **Access Token**: Use environment variable `JIRA_TOKEN_FOR_COPILOT`
+- **Access Token**: Use environment variable `JIRA_PAT` or `JIRA_TOKEN_FOR_COPILOT` (legacy name); use whichever is set.
 
 ### Bitbucket Server
 - **URL**: https://bitbucket.sw.nxp.com/
 - **Repository**: PROVISIONING/spsdk
-- **Access Token**: Use environment variable `BITBUCKET_TOKEN_FOR_COPILOT`
+- **Access Token**: Use environment variable `SCM_PAT` or `BITBUCKET_TOKEN_FOR_COPILOT` (legacy name); use whichever is set.
+
+### Jenkins Server
+- **URL**: https://jenkins.nxp.com/diomedes/
+- **Authentication**: HTTP Basic authentication with the Jenkins username and the API token from environment variable `GITHUB_COPILOT_JENKINS_TOKEN`. On Windows, use `$env:USERNAME` for the username.
+- **Requests**: Send `Authorization: Basic <base64(username:token)>`; Bearer authentication does not work.
+- **Security**: Read the token from the environment only. Never print it, include its value in commands or logs, or save it in files.
 
 ---
 
@@ -39,13 +45,24 @@ This must be the very first action, before reading the issue or touching any cod
 ### Checkpoint 1.2: Analyze if Code Change is Needed
 - **Case A (No Code Changes Required)**:
   - [ ] Write detailed description of findings in JIRA comment
-  - [ ] Move ticket directly to **"Review"** status
+  - [ ] Move ticket to **"In Review"** status (see Checkpoint 1.3)
   - [ ] Request manual verification/closure from the assignee
   - [ ] DONE — no branch creation needed
 
 - **Case B (Code Changes Required)**:
   - [ ] Document your analysis findings
   - [ ] Proceed to Phase 2: Branching & Implementation
+  - [ ] Keep the ticket in **"Analysis"** until the PR is created (see Checkpoint 6.4)
+
+### Checkpoint 1.3: JIRA Status Transitions
+**There is no direct transition from "Analysis" to "In Review" — always go through "In Progress".**
+
+- [ ] Open → **"Analysis"**: transition `Start Analysis`
+- [ ] Analysis → **"In Progress"**: transition `Start Progress`
+- [ ] In Progress → **"In Review"**: transition `Start Review`
+- [ ] Look up the available transitions of the issue and select them by name, not by hardcoded ID
+- [ ] Verify the resulting status after each transition
+- [ ] Do **not** use `Resolve Issue` — resolving/closing is done by the assignee/reviewer after merge or verification
 
 ---
 
@@ -215,6 +232,7 @@ Bitbucket only allows **one open PR per source/target branch pair**. If `nxp_scm
 ### Checkpoint 6.4: Link Back to JIRA
 - [ ] Ensure the JIRA ticket has a comment summarizing root cause and fix (per Phase 1/3 documentation).
 - [ ] The PR is auto-linked to JIRA via the `SPSDK-xxxx` branch name / title — verify with `nxp_jira_get_dev_status` if needed.
+- [ ] **Move the ticket to "In Review" status** once the PR is open: `Start Progress` (→ In Progress), then `Start Review` (→ In Review). See Checkpoint 1.3.
 
 ---
 
@@ -240,6 +258,7 @@ Bitbucket only allows **one open PR per source/target branch pair**. If `nxp_scm
 
 ✅ **Do**:
 - **Move ticket to "Analysis" immediately when starting work**
+- **Move ticket to "In Review" after the PR is created**
 - Ask questions when unsure
 - Use existing APIs and patterns
 - Run full `codecheck` before PR

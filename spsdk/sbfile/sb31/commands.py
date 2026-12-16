@@ -148,7 +148,7 @@ class BaseCmd(BaseClass):
 
         :return: Binary representation of the command.
         """
-        return pack(self.FORMAT, self.TAG, self.address, self.length, self.CMD_TAG.tag)
+        return pack(self.FORMAT, self.TAG, self.address, self.length, self.CMD_TAG)
 
     @classmethod
     def parse(cls, data: bytes) -> Self:
@@ -190,9 +190,9 @@ class BaseCmd(BaseClass):
         :return: Tuple containing address and length extracted from the header.
         """
         address, length, cmd = cls.header_parse_raw(data)
-        if cmd != cls.CMD_TAG.tag:
+        if cmd != cls.CMD_TAG:
             raise SPSDKError(
-                f"Command tag mismatch: expected {cls.CMD_TAG.name} (0x{cls.CMD_TAG.tag:08X}), "
+                f"Command tag mismatch: expected {cls.CMD_TAG.name} (0x{cls.CMD_TAG:08X}), "
                 f"found tag 0x{cmd:08X}."
             )
         return address, length
@@ -1521,7 +1521,7 @@ class CmdLoadKeyBlob(BaseCmd):
             self.address,
             self.key_wrap_id,
             self.length,
-            self.CMD_TAG.tag,
+            self.CMD_TAG,
         )
         result_data += self.data
 
@@ -1693,11 +1693,11 @@ class CmdConfigureMemory(BaseCmd):
         """Export command as bytes array.
 
         Serializes the command into a binary format using the predefined FORMAT structure
-        with TAG, memory_id, address, and CMD_TAG.tag fields.
+        with TAG, memory_id, address, and CMD_TAG fields.
 
         :return: Binary representation of the command.
         """
-        return pack(self.FORMAT, self.TAG, self.memory_id, self.address, self.CMD_TAG.tag)
+        return pack(self.FORMAT, self.TAG, self.memory_id, self.address, self.CMD_TAG)
 
     @classmethod
     def parse(cls, data: bytes) -> Self:
@@ -1892,7 +1892,7 @@ class CmdFwVersionCheck(BaseCmd):
 
         :return: Binary representation of the command.
         """
-        return pack(self.FORMAT, self.TAG, self.value, self.counter_id.tag, self.CMD_TAG.tag)
+        return pack(self.FORMAT, self.TAG, self.value, self.counter_id, self.CMD_TAG)
 
     @classmethod
     def parse(cls, data: bytes) -> Self:
@@ -2181,7 +2181,7 @@ class CmdCheckLifecycle(BaseCmd):
 
     def export(self) -> bytes:
         """Export command as bytes."""
-        return pack(self.FORMAT, self.TAG, self.lifecycle.tag, 0, self.CMD_TAG.tag)
+        return pack(self.FORMAT, self.TAG, self.lifecycle, 0, self.CMD_TAG)
 
     @classmethod
     def parse(cls, data: bytes) -> Self:

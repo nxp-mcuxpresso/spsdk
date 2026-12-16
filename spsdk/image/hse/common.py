@@ -342,7 +342,7 @@ class KeyHandle:
     @classmethod
     def from_attributes(cls, catalog_id: KeyCatalogId, group_idx: int, slot_idx: int) -> Self:
         """Create the object from attributes."""
-        return cls((catalog_id.tag << 16) | (group_idx << 8) | (slot_idx))
+        return cls((catalog_id << 16) | (group_idx << 8) | (slot_idx))
 
     def get_config(self) -> dict[str, Any]:
         """Get configuration dictionary from key handle.
@@ -472,7 +472,7 @@ class AuthScheme:
 
         :return: Binary representation of the signature scheme
         """
-        result = struct.pack(self.HEADER_FORMAT, self.AUTH_SCH.tag, 0, 0, 0)
+        result = struct.pack(self.HEADER_FORMAT, self.AUTH_SCH, 0, 0, 0)
         result += self._export_scheme()
         # Pad to AUTH_SCHEME_TOTAL_SIZE so fields following authScheme in
         # hseSmrEntry_t (e.g. pInstAuthTag) are at the correct offsets.
@@ -567,7 +567,7 @@ class EcdsaSignScheme(SignScheme):
             raise SPSDKValueError("Hash algorithm cannot be NULL for ECDSA")
 
     def _export_scheme(self) -> bytes:
-        return struct.pack(self.SCH_FORMAT, self.hash_algo.tag, 0, 0, 0)
+        return struct.pack(self.SCH_FORMAT, self.hash_algo, 0, 0, 0)
 
     @classmethod
     def _parse_scheme(cls, data: bytes) -> Self:
@@ -699,7 +699,7 @@ class RsaPssSignScheme(SignScheme):
     def _export_scheme(self) -> bytes:
         return struct.pack(
             self.SCH_FORMAT,
-            self.hash_algo.tag,
+            self.hash_algo,
             0,
             0,
             0,
@@ -765,7 +765,7 @@ class RsaPkcs1v15Scheme(SignScheme):
             raise SPSDKValueError("Hash algorithm cannot be NULL for RSA PKCS1v15")
 
     def _export_scheme(self) -> bytes:
-        return struct.pack(self.SCH_FORMAT, self.hash_algo.tag, 0, 0, 0)
+        return struct.pack(self.SCH_FORMAT, self.hash_algo, 0, 0, 0)
 
     @classmethod
     def _parse_scheme(cls, data: bytes) -> Self:
@@ -817,7 +817,7 @@ class CmacScheme(MacScheme):
             raise SPSDKValueError("Only AES cipher algorithm is supported for CMAC")
 
     def _export_scheme(self) -> bytes:
-        return struct.pack(self.SCH_FORMAT, self.cipher_algo.tag, 0, 0, 0)
+        return struct.pack(self.SCH_FORMAT, self.cipher_algo, 0, 0, 0)
 
     @classmethod
     def _parse_scheme(cls, data: bytes) -> Self:
@@ -864,7 +864,7 @@ class HmacScheme(MacScheme):
     SCH_FORMAT = "<BBBB"
 
     def _export_scheme(self) -> bytes:
-        return struct.pack(self.SCH_FORMAT, self.hash_algo.tag, 0, 0, 0)
+        return struct.pack(self.SCH_FORMAT, self.hash_algo, 0, 0, 0)
 
     @classmethod
     def _parse_scheme(cls, data: bytes) -> Self:

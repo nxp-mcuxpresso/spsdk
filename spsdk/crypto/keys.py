@@ -138,6 +138,7 @@ class LegacyMLDSAPrivateKeyProtocol(Protocol):
 
     private_data: bytes
     public_data: bytes | None
+    level: int
 
     def sign(self, *, data: bytes) -> bytes:
         """Sign data with a legacy ML-DSA private key."""
@@ -2935,7 +2936,7 @@ if MLDSA_PUBLIC_KEY_TYPES:
         @property
         def signature_size(self) -> int:
             """Get the signature size in bytes."""
-            return self.get_public_key().signature_size
+            return MLDSA_SIGNATURE_SIZES[self.level]
 
         @property
         def public_numbers(self) -> bytes:
@@ -2946,6 +2947,23 @@ if MLDSA_PUBLIC_KEY_TYPES:
         def key_size(self) -> int:
             """Get key size in bytes."""
             return len(self.public_numbers)
+
+        @property
+        def level(self) -> int:
+            """Get NIST level for the key.
+
+            The level is taken from the private key itself, so it is available also for legacy
+            expanded-secret keys stored without the public portion.
+
+            :raises SPSDKError: Unsupported ML-DSA private key type.
+            :return: NIST security level of the key.
+            """
+            if self._is_legacy_key(self.key):
+                return self.key.level
+            for level, key_cls in MLDSA_PRIVATE_KEY_CLASSES.items():
+                if isinstance(self.key, key_cls):
+                    return level
+            raise SPSDKError("Unsupported ML-DSA private key type")
 
         @classmethod
         def generate_key(cls, level: int | None = None, algorithm: Any | None = None) -> Self:
@@ -3005,8 +3023,7 @@ if MLDSA_PUBLIC_KEY_TYPES:
 
         def __repr__(self) -> str:
             """Return string representation of the private key."""
-            level = self.get_public_key().level
-            return f"ML-DSA-{MLDSA_NIST_LEVEL_TO_KEY_LENGTH[level]} Private key"
+            return f"ML-DSA-{MLDSA_NIST_LEVEL_TO_KEY_LENGTH[self.level]} Private key"
 
         def __str__(self) -> str:
             """Return string representation of the private key."""

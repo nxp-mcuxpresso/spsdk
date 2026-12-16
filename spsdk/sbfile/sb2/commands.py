@@ -193,7 +193,7 @@ class CmdHeader(BaseClass):
         """
         if calcsize(cls.FORMAT) > len(data):
             raise SPSDKError("Incorrect size")
-        obj = cls(EnumCmdTag.NOP.tag)
+        obj = cls(EnumCmdTag.NOP)
         crc, obj.tag, obj.flags, obj.address, obj.count, obj.data = unpack_from(cls.FORMAT, data)
         if crc != obj.crc:
             raise SPSDKError("CRC does not match")
@@ -229,7 +229,7 @@ class CmdBaseClass(BaseClass, ABC):
 
         :param tag: Command tag enumeration value used to set the header tag.
         """
-        self._header = CmdHeader(tag.tag)
+        self._header = CmdHeader(tag)
 
     @property
     def header(self) -> CmdHeader:
@@ -1302,7 +1302,7 @@ class CmdVersionCheck(CmdBaseClass):
         super().__init__(EnumCmdTag.FW_VERSION_CHECK)
         if ver_type not in VersionCheckType:
             raise SPSDKError("Invalid version check type")
-        self.header.address = ver_type.tag
+        self.header.address = ver_type
         self.header.count = version
 
     @property
@@ -1399,10 +1399,10 @@ class CmdKeyStoreBackupRestore(CmdBaseClass):
         if address < 0 or address > 0xFFFFFFFF:
             raise SPSDKError("Invalid address")
         self.header.address = address
-        if controller_id.tag < 0 or controller_id.tag > 0xFF:
+        if controller_id < 0 or controller_id > 0xFF:
             raise SPSDKError("Invalid ID of memory")
         self.header.flags = (self.header.flags & ~self.ROM_MEM_DEVICE_ID_MASK) | (
-            (controller_id.tag << self.ROM_MEM_DEVICE_ID_SHIFT) & self.ROM_MEM_DEVICE_ID_MASK
+            (controller_id << self.ROM_MEM_DEVICE_ID_SHIFT) & self.ROM_MEM_DEVICE_ID_MASK
         )
         self.header.count = (
             4  # this is useless, but it is kept for backward compatibility with elftosb
@@ -1512,7 +1512,7 @@ def parse_command(data: bytes) -> CmdBaseClass:
     """
     header_tag = data[1]
     for cmd_tag, cmd in _CMD_CLASS.items():
-        if cmd_tag.tag == header_tag:
+        if cmd_tag == header_tag:
             return cmd.parse(data)
     raise SPSDKError(f"Unsupported command: {header_tag!s}")
 

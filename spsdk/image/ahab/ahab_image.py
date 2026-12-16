@@ -29,7 +29,7 @@ from spsdk.image.ahab.ahab_abstract_interfaces import HeaderContainer
 from spsdk.image.ahab.ahab_container import AHABContainer, AHABContainerV1forV2, AHABContainerV2
 from spsdk.image.ahab.ahab_data import (
     CONTAINER_ALIGNMENT,
-    AHABSignHashAlgorithm,
+    DEFAULT_IMAGE_HASH_ALGORITHMS,
     AHABTags,
     AhabTargetMemory,
     create_chip_config,
@@ -745,12 +745,14 @@ class AHABImage(FeatureBaseClass):
         for i in range(ret.chip_config.containers_max_cnt):
             try:
                 container_data = data[container_type.get_container_offset(i) :]
-                if base_container_type == AHABContainerV2 and container_data[3] in [
-                    AHABTags.CONTAINER_HEADER.tag,
-                    AHABTags.CONTAINER_HEADER_V1_WITH_V2.tag,
-                ]:
-                    container_type = ret._parse_container_type(container_data)
                 ver_header = container_type.check_container_head(container_data)
+                if base_container_type == AHABContainerV2 and ver_header.has_errors:
+                    for candidate_type in (AHABContainer, AHABContainerV1forV2, AHABContainerV2):
+                        candidate_header = candidate_type.check_container_head(container_data)
+                        if not candidate_header.has_errors:
+                            container_type = candidate_type
+                            ver_header = candidate_header
+                            break
                 if not ver_header.has_errors:
                     container = container_type.parse(
                         data,
@@ -845,8 +847,8 @@ class AHABImage(FeatureBaseClass):
         ):
             container_data = data[container_type.get_container_offset(i) :]
             if base_container_type == AHABContainerV2 and container_data[3] in [
-                AHABTags.CONTAINER_HEADER.tag,
-                AHABTags.CONTAINER_HEADER_V1_WITH_V2.tag,
+                AHABTags.CONTAINER_HEADER,
+                AHABTags.CONTAINER_HEADER_V1_WITH_V2,
             ]:
                 container_type = AHABImage._parse_container_type(container_data)
             ver_just_container = container_type.check_container_head(data[address:])
@@ -888,14 +890,19 @@ class AHABImage(FeatureBaseClass):
             "properties"
         ]["container"]["properties"]["images"]["items"].pop("oneOf")
 
-        # Load hash algorithms from database
+        # Image hash types supported by the device in any of its container versions;
+        # the exact set for the used container version is validated when the image is loaded
+        hash_algo_labels: list[str] = []
         try:
             chip_config = create_chip_config(family)
-            hash_algorithms = chip_config.hash_algorithms
-            hash_algo_labels = [algo.label.lower() for algo in hash_algorithms]
+            for version in sorted(set(chip_config.container_types)):
+                for algo in chip_config.image_hash_algorithms[version]:
+                    if algo.label.lower() not in hash_algo_labels:
+                        hash_algo_labels.append(algo.label.lower())
         except SPSDKError:
-            # Fallback to default based on container type
-            hash_algo_labels = [x.lower() for x in AHABSignHashAlgorithm.labels()]
+            pass
+        if not hash_algo_labels:
+            hash_algo_labels = [algo.label.lower() for algo in DEFAULT_IMAGE_HASH_ALGORITHMS]
 
         # Find general image take the content and optionally add it to each extension without binary_image
         std_properties = {}
@@ -911,9 +918,7 @@ class AHABImage(FeatureBaseClass):
                     x.upper() for x in hash_algo_labels
                 ]
                 image["properties"]["hash_type"]["enum_template"] = hash_algo_labels
-                image["properties"]["hash_type"]["template_value"] = (
-                    hash_algo_labels[0] if hash_algo_labels else "sha256"
-                )
+                image["properties"]["hash_type"]["template_value"] = "sha256"
                 org_std_properties: dict[str, Any] = deepcopy(image)
                 break
 
@@ -1216,8 +1221,8 @@ class AHABImage(FeatureBaseClass):
 
             VERSION: list[int] = [0, 2]  # noqa: RUF012
             TAG: list[int] = [  # noqa: RUF012
-                AHABTags.CONTAINER_HEADER.tag,
-                AHABTags.CONTAINER_HEADER_V1_WITH_V2.tag,
+                AHABTags.CONTAINER_HEADER,
+                AHABTags.CONTAINER_HEADER_V1_WITH_V2,
             ]
 
         logger.debug("Trying to find AHAB container on every 0x400 bytes")

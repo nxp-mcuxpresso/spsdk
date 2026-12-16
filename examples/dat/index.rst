@@ -12,8 +12,7 @@ Debug Authentication (DAT)
     mcxc353/mcxc353_erase_with_password
     mcxc151/mcxc151_password_auth
     mcxc151/mcxc151_program_lifecycle
+    mcxc151/mcxc151_erase_with_password
     imx9/imx9_debug_auth
     imx95/imx95_dat
-    imx9/ahabv1_debug_authentication
-    imx9/ahabv2_debug_authentication
     mcxe31b/mcxe31b_debug_auth

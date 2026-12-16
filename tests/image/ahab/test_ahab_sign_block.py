@@ -222,6 +222,8 @@ def test_signature_block_with_blob(
     exported = sb.export()
     assert len(exported) > 0
     assert isinstance(exported, (bytes, bytearray))
+    assert len(exported) == len(sb)
+    assert int.from_bytes(exported[1:3], "little") == len(exported)
 
 
 def test_signature_block_export_no_components(chip_cfg: AhabChipContainerConfig) -> None:

@@ -380,7 +380,7 @@ class CmdPacket(CmdPacketBase):
         :param args: Variable number of integer arguments used by the command
         :param data: Additional binary data to append to parameters, defaults to None
         """
-        self.header = CmdHeader(tag.tag, flags, 0, len(args))
+        self.header = CmdHeader(tag, flags, 0, len(args))
         self.params = list(args)
         if data is not None:
             if len(data) % 4:
@@ -785,7 +785,7 @@ class NoResponse(CmdResponse):
         :param cmd_tag: Tag of the command that preceded the no-response from target.
         """
         header = CmdHeader(tag=cmd_tag, flags=0, reserved=0, params_count=0)
-        raw_data = pack("<L", StatusCode.NO_RESPONSE.tag)
+        raw_data = pack("<L", StatusCode.NO_RESPONSE)
         super().__init__(header, raw_data)
 
 
@@ -801,14 +801,14 @@ def parse_cmd_response(data: bytes, offset: int = 0) -> CmdResponse:
     :return: Parsed command response object of appropriate type
     """
     known_response: dict[int, type[CmdResponse]] = {
-        ResponseTag.GENERIC.tag: GenericResponse,
-        ResponseTag.GET_PROPERTY.tag: GetPropertyResponse,
-        ResponseTag.READ_MEMORY.tag: ReadMemoryResponse,
-        ResponseTag.FLASH_READ_RESOURCE.tag: FlashReadResourceResponse,
-        ResponseTag.FLASH_READ_ONCE.tag: FlashReadOnceResponse,
-        ResponseTag.KEY_BLOB_RESPONSE.tag: ReadMemoryResponse,
-        ResponseTag.KEY_PROVISIONING_RESPONSE.tag: KeyProvisioningResponse,
-        ResponseTag.TRUST_PROVISIONING_RESPONSE.tag: TrustProvisioningResponse,
+        ResponseTag.GENERIC: GenericResponse,
+        ResponseTag.GET_PROPERTY: GetPropertyResponse,
+        ResponseTag.READ_MEMORY: ReadMemoryResponse,
+        ResponseTag.FLASH_READ_RESOURCE: FlashReadResourceResponse,
+        ResponseTag.FLASH_READ_ONCE: FlashReadOnceResponse,
+        ResponseTag.KEY_BLOB_RESPONSE: ReadMemoryResponse,
+        ResponseTag.KEY_PROVISIONING_RESPONSE: KeyProvisioningResponse,
+        ResponseTag.TRUST_PROVISIONING_RESPONSE: TrustProvisioningResponse,
     }
     header = CmdHeader.parse(data, offset)
     if header.tag in known_response:

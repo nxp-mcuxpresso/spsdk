@@ -30,7 +30,7 @@ from spsdk.crypto.crypto_types import (
     SPSDKVersion,
 )
 from spsdk.crypto.hash import EnumHashAlgorithm
-from spsdk.crypto.keys import PrivateKey, PrivateKeyRsa, PublicKey
+from spsdk.crypto.keys import MLDSA_PRIVATE_KEY_TYPES, PrivateKey, PrivateKeyRsa, PublicKey
 from spsdk.exceptions import SPSDKError, SPSDKValueError
 from spsdk.utils.abstract import BaseClass
 from spsdk.utils.misc import align_block, load_binary, write_file
@@ -146,6 +146,9 @@ class Certificate(BaseClass):
                 if pss_padding
                 else padding.PKCS1v15()
             )
+        # MLDSA/DIL keys based on spsdk-pqc won't work here, only cryptography-supported keys will
+        if isinstance(issuer_private_key.key, MLDSA_PRIVATE_KEY_TYPES):
+            return Certificate(crt.sign(issuer_private_key.key, algorithm=None))
         return Certificate(
             crt.sign(issuer_private_key.key, hashes.SHA256(), rsa_padding=rsa_padding)
         )

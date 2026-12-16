@@ -169,12 +169,12 @@ class LPCProgProtocol:
         :param status: Status code object containing tag and label information, or None if no status
             to display.
         """
-        if status:
-            if status.tag == 0:
+        if status is not None:
+            if status == 0:
                 self.print_func(f"\nStatus: {status.label}")
             else:
                 self.print_func(
-                    f"\nStatus: {status.label}\nDescription: {StatusCode.get_description(status.tag)}"
+                    f"\nStatus: {status.label}\nDescription: {StatusCode.get_description(status)}"
                 )
 
     def get_latest_status(self) -> str:
@@ -185,9 +185,9 @@ class LPCProgProtocol:
 
         :return: Formatted status string with label and description, or "No status" if unavailable.
         """
-        if self.latest_status and self.latest_status.tag == 0:
+        if self.latest_status is not None and self.latest_status == 0:
             return f"\nStatus: {self.latest_status.label}"
-        if self.latest_status:
+        if self.latest_status is not None:
             return (
                 f"\nStatus: {self.latest_status.label}\n"
                 "Description: {StatusCode.get_description(self.latest_status.tag)}"
@@ -200,7 +200,7 @@ class LPCProgProtocol:
         :param status: Status code to evaluate, can be None.
         :return: True if status equals SUCCESS, False otherwise.
         """
-        if status:
+        if status is not None:
             return status == StatusCode.SUCCESS
         return False
 

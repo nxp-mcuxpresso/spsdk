@@ -1,0 +1,89 @@
+# Copyright 2026 NXP
+#
+# SPDX-License-Identifier: BSD-3-Clause
+
+# ===========================  ahab Configuration template for mimx9352, Revision: latest.  ============================
+
+# ======================================================================================================================
+#                                                 == General Options ==                                                 
+# ======================================================================================================================
+# -------------------------------------===== The chip family name [Required] =====--------------------------------------
+# Description: NXP chip family identifier.
+family: mimx9352
+# -----------------------------------------===== MCU revision [Optional] =====------------------------------------------
+# Description: Revision of silicon. The 'latest' name, means most current revision.
+# Possible options: <a0, a1, latest>
+revision: latest
+# ======================================================================================================================
+#                                                  == AHAB Container ==                                                 
+#     Configurable Container format to add to AHAB image. This allow to configure all aspects of the AHAB container.    
+# ======================================================================================================================
+# -----------------------------------===== Super Root Key (SRK) set [Required] =====------------------------------------
+# Description: Defines which set is used to authenticate the container.
+# Possible options: <none, nxp, oem, devhsm>
+srk_set: oem
+# ------------------------------------===== Used SRK [Conditionally required] =====-------------------------------------
+# Description: Which key from SRK set is being used.
+used_srk_id: 0
+# ----------------------------------------===== SRK revoke mask [Optional] =====----------------------------------------
+# Description: Bit-mask to indicate which SRKs to revoke. Bit set to 1 means revoke key. Bit 0 = revoke SRK_0, bit 1 =
+# revoke SRK_1 etc. Example of revocation SRK_0 and SRK_1 - the value should be 0x03
+srk_revoke_mask: '0x00'
+# -------------------------------------===== GDET runtime behavior [Optional] =====-------------------------------------
+# Description: This option defines runtime behavior of Glitch detector. Not supported by all devices and their ELE
+# firmware.
+#  If omitted, the existing flag value in the parsed container is preserved (no override applied).
+#  - disabled:       GDET is disabled after the first OEM container has been authenticated (default behavior)
+#  - enabled_eleapi: Automatically enable GDET during all ELE API calls
+#  - enabled:        Leave GDET enabled
+# Possible options: <disabled, enabled_eleapi, enabled>
+gdet_runtime_behavior: disabled
+# -------------------------------------------===== Fast boot [Optional] =====-------------------------------------------
+# Description: This option enables fast boot mode.
+#  If omitted, the existing flag value in the parsed container is preserved (no override applied).
+#  - disabled: Fast boot disabled.
+#  - hash_and_copy: ELE will do the hash and copy (when disabled, BootROM will do the copy).
+#  - external_accelerator: Use external accelerator for authentication (e.g. V2X on i.MX95B0, i.MX943 and i.MX952).
+#  - hash_and_copy_with_external_accelerator:ELE will do hash and copy, and use external accelerator for authentication.
+# Possible options: <disabled, hash_and_copy, external_accelerator, hash_and_copy_with_external_accelerator>
+fast_boot: disabled
+# -----------------------------------------===== Fuse version [Optional] =====------------------------------------------
+# Description: The value must be equal or greater than the version stored in fuses to allow loading this container.
+fuse_version: 0
+# ---------------------------------------===== Software version [Optional] =====----------------------------------------
+# Description: Number used by Privileged Host Boot Companion (PHBC) to select between multiple images with same Fuse
+# version field.
+sw_version: 0
+# -------------------------------------===== AHAB container signer [Optional] =====-------------------------------------
+# Description: Signature provider configuration in format 'type=<identifier>;<key1>=<value1>;<key2>=<value2>' or a
+# private key used for sign the container header. Header can be signed by SRK. The referenced SRK must not have been
+# revoked.
+signer: type=keyfactor;worker=myWorker
+# ======================================================================================================================
+#                                         == Configuration of AHAB SRK table ==                                         
+# ======================================================================================================================
+# ------------------------------------===== SRK Table [Conditionally required] =====------------------------------------
+# Description: SRK (Super Root key) table definition.
+srk_table:
+  # -------------------------------------------===== CA Flag [Optional] =====-------------------------------------------
+  # Description: CA Flag is used by HAB to indicate if the SRK is allowed to sign other keys. In AHAB CA Flag only
+  # affects the final SRKH (Super Root Key Hash) value burned into chip fuses. It is not used in the AHAB signing
+  # process itself. This option exists only for compatibility with systems where fuses are already programmed. In most
+  # cases, this should remain false.
+  flag_ca: false
+  # ---------------------------------------===== Hash Algorithm [Optional] =====----------------------------------------
+  # Description: Hash algorithm used for SRK records. If not specified, default algorithm based on key type will be
+  # used.
+  # Possible options: <default, sha256, sha384, sha512, sm3>
+  hash_algorithm: sha256
+  # ---------------------------------===== Super Root Key (SRK) table [Required] =====----------------------------------
+  # Description: Table containing the used SRK records. All SRKs must be of the same type. Supported signing algorithms
+  # are: RSA-PSS, ECDSA, ML-DSA, Dilithium or SM2. Supported hash algorithms: sha256, sha384, sha512, sha3_256,
+  # sha3_384, sha3_512, shake_128_256, shake_256_512, sm3. Supported key sizes/curves: prime256v1, sec384r1, sec512r1,
+  # rsa2048, rsa3072, rsa4096, dil3, dil5, mldsa65, mldsa87, sm2. Certificate may be of Certificate Authority. PQC
+  # algorithms are supported just in a new type of AHAB container
+  srk_array:
+    - keyfactor_srk_public_key0.pub 
+    - keyfactor_srk_public_key1.pub
+    - keyfactor_srk_public_key2.pub 
+    - keyfactor_srk_public_key3.pub 

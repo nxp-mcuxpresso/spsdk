@@ -135,13 +135,15 @@ Plugin architecture
 
 Physical probe drivers (J-Link, PyOCD, PE Micro, Lauterbach, MCU-Link) are
 distributed as **optional plugin packages** so that the SPSDK base installation
-stays lean.  Each plugin:
+stays lean; only the MCU-Link plugin (``spsdk-mcu-link``) is installed with SPSDK.
+Each plugin:
 
 1. Derives from :class:`~spsdk.debuggers.debug_probe_arm.DebugProbeCoreSightOnly`
    (ARM targets) or :class:`~spsdk.debuggers.debug_probe_dsc.DebugProbeDsc`
    (DSC targets).
-2. Sets ``NAME`` and ``ARCHITECTURE`` class variables (``"arm_cortex"`` or
-   ``"dsc56800ex"``).)
+2. Sets the ``NAME`` class variable, the interface name used by the ``-i`` option
+   of the applications; ``ARCHITECTURE`` (``"arm-cortex"`` or ``"dsc56800ex"``)
+   is inherited from the base class.
 3. Registers itself via the ``spsdk.debug_probe`` setuptools entry-point.
 
 At run time, :func:`~spsdk.debuggers.utils.get_connected_probes` iterates all

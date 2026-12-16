@@ -176,6 +176,7 @@ Release notes live in `CHANGELOG.md` in the repository root, in [Keep a Changelo
 - Group entries per tool where it helps, linking the tool's documentation page, e.g. `- [nxpimage](https://spsdk.readthedocs.io/en/latest/apps/nxpimage.html):` followed by indented `  - ...` items.
 - Use Markdown (not reStructuredText): inline code in single backticks.
 - When a version is released, replace `Unreleased` with the release date (`YYYY-MM-DD`), wrap the version in brackets (`## [X.Y.Z] - YYYY-MM-DD`) and add its link reference at the end of the file.
+- Do this before the release is tagged: pushing the `vX.Y.Z` tag to GitHub runs `.github/workflows/github-release.yml`, which publishes the `X.Y.Z` section of `CHANGELOG.md` as the notes of the GitHub Release `SPSDK X.Y.Z` (it creates the release or updates an existing one).
 
 ### Line Length
 100 characters (black, isort both configured to 100).

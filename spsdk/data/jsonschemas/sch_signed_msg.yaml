@@ -248,6 +248,13 @@ signed_message:
       type: object
       template_title: Settings of Message
       required: [command]
+      # UUID is mandatory only for the RETURN_LIFECYCLE_UPDATE_REQ command
+      if:
+        properties:
+          command:
+            required: [RETURN_LIFECYCLE_UPDATE_REQ]
+      then:
+        required: [uuid]
       properties:
         cert_version:
           type: [number, string]
@@ -272,8 +279,8 @@ signed_message:
           title: Device UUID
           description:
             Unique identifier of the chip. It could be retrieved by BLHOST command from chip or also the debug authentication protocol
-            could provide this value. Hex string format (hexadecimal string without '0x'). In case that the restriction on UUID is not needed
-            the field could be omitted.
+            could provide this value. Hex string format (hexadecimal string without '0x'). Mandatory for the RETURN_LIFECYCLE_UPDATE_REQ
+            command. For other commands it could be omitted in case that the restriction on UUID is not needed.
           template_value: "0000000000000000"
         flags:
           type: [number, string]
@@ -353,6 +360,23 @@ signed_message:
                     open message.
                   required: [monotonic_counter, user_sab_id]
                   properties:
+                    flags:
+                      type: [number, string]
+                      title: Flags
+                      description: |
+                        Bit field indicating options:
+                        - Bit 0: Key store type (0: HSM key store, 1: SHE key store for V2X)
+                        - Bits 1 to 7: Reserved
+                      template_value: 0x0
+                    target:
+                      type: [number, string]
+                      title: Target
+                      description: |
+                        Enclave that manages the key store:
+                        - 0: ELE
+                        - 1: V2X
+                        - All other values: Reserved
+                      template_value: 0x0
                     monotonic_counter:
                       type: [number, string]
                       title: Monotonic counter value
@@ -542,11 +566,13 @@ signed_message:
                       title: Input peer public key digest
                       description: The algorithm used to generate the digest must be SHA256
                       template_value: "0x0000000000000000000000000000000000000000000000000000000000000000"
-                    input_user_fixed_info_digest:
+                    input_user_fixed_info:
                       type: [number, string]
-                      title: Input user fixed info digest
-                      description: The algorithm used to generate the digest must be SHA256
-                      template_value: "0x0000000000000000000000000000000000000000000000000000000000000000"
+                      title: Input user fixed info
+                      description:
+                        User fixed info given in plaintext. Its SHA256 digest will be computed and set in the signed message.
+                        When parsing a message binary, it holds the computed digest as the plaintext cannot be recovered.
+                      template_value: "0x00000000000000000000000000000000"
                     oem_private_key:
                       type: string
                       title: OEM Private Key for ECDH

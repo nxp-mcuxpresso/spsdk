@@ -148,7 +148,7 @@ class SDP:
 
         logger.info(f"RX-PACKET: {response!s}")
         if response.hab:
-            if response.value not in [ResponseValue.UNLOCKED.tag, ResponseValue.LOCKED.tag]:
+            if response.value not in [ResponseValue.UNLOCKED, ResponseValue.LOCKED]:
                 return False
 
             self._hab_status = response.value
@@ -239,7 +239,7 @@ class SDP:
             logger.trace(f"RX-DATA: {hab_response!s}")
             self._hab_status = hab_response.value
             if hab_response.value != ResponseValue.UNLOCKED:
-                self._hab_status = StatusCode.HAB_IS_LOCKED.tag
+                self._hab_status = StatusCode.HAB_IS_LOCKED
 
             # Read Command Status
             cmd_response = self._interface.read()
@@ -269,7 +269,7 @@ class SDP:
             raise SdpConnectionError(str(exc)) from exc
 
         if not ret_val and self._cmd_exception:
-            raise SdpCommandError("SendData", self.status_code.tag)
+            raise SdpCommandError("SendData", self.status_code)
 
         return ret_val
 
@@ -341,7 +341,7 @@ class SDP:
         if status != ResponseValue.WRITE_DATA_OK:
             self._status_code = StatusCode.WRITE_REGISTER_FAILURE
             if self._cmd_exception:
-                raise SdpCommandError("WriteRegister", self.status_code.tag)
+                raise SdpCommandError("WriteRegister", self.status_code)
             return False
         return True
 
@@ -431,7 +431,7 @@ class SDP:
         if status != ResponseValue.SKIP_DCD_HEADER_OK:
             self._status_code = StatusCode.SKIP_DCD_HEADER_FAILURE
             if self._cmd_exception:
-                raise SdpCommandError("SkipDcdHeader", self.status_code.tag)
+                raise SdpCommandError("SkipDcdHeader", self.status_code)
             return False
         return True
 

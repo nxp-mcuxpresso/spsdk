@@ -12,20 +12,36 @@ including command headers, packets, and various response types used in secure
 provisioning and device communication.
 """
 
+import pytest
+
 from spsdk.mboot.commands import (
     CmdHeader,
     CmdPacket,
     CmdResponse,
+    CommandFlag,
     CommandTag,
     FlashReadOnceResponse,
     FlashReadResourceResponse,
     GenericResponse,
     GetPropertyResponse,
+    KeyProvOperation,
     ReadMemoryResponse,
     ResponseTag,
     TrustProvisioningResponse,
     parse_cmd_response,
 )
+
+
+@pytest.mark.parametrize("flags", [0, 1, CommandFlag.NONE, CommandFlag.HAS_DATA_PHASE])
+@pytest.mark.parametrize("parameter", [1, KeyProvOperation.SET_USER_KEY])
+def test_cmd_packet_integer_enums(flags: int, parameter: int) -> None:
+    """Keep command wire bytes identical for integer and enum arguments."""
+    packet = CmdPacket(CommandTag.FLASH_ERASE_ALL, flags, parameter)
+    expected_flags = b"\x00" if flags == 0 else b"\x01"
+    expected = b"\x01" + expected_flags + b"\x00\x01\x01\x00\x00\x00"
+    assert packet.export(padding=False) == expected
+    assert packet.header.tag == 1
+    assert packet.params == [1]
 
 
 def test_cmd_header_class() -> None:
