@@ -53,7 +53,7 @@ class ContainerSignature(HeaderContainer):
 
     """
 
-    TAG = AHABTags.SIGNATURE.tag
+    TAG = AHABTags.SIGNATURE
     VERSION = 0x00
 
     DIFF_ATTRIBUTES_VALUES: ClassVar[list[str]] = ["_signature_data"]
@@ -204,7 +204,7 @@ class ContainerSignature(HeaderContainer):
                 self.version,
                 self.length,
                 self.tag,
-                self.signature_type.tag,
+                self.signature_type,
                 RESERVED,
                 RESERVED,
             )

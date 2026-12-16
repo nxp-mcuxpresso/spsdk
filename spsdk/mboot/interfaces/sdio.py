@@ -163,6 +163,6 @@ class MbootSdioInterface(MbootSerialProtocol):
             raise McuBootDataAbortError()
         if expected_frame_type and frame_type != expected_frame_type:
             raise McuBootConnectionError(
-                f"received invalid ACK '{frame_type:#X}' expected '{expected_frame_type.tag:#X}'"
+                f"received invalid ACK '{frame_type:#X}' expected '{expected_frame_type:#X}'"
             )
         return header, frame_type

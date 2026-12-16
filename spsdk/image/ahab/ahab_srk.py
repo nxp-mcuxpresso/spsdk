@@ -150,7 +150,7 @@ class SRKRecordBase(HeaderContainerInverted):
     :cvar MLDSA_KEY_TYPE: Mapping of ML-DSA parameter sets to type identifiers.
     """
 
-    TAG = AHABTags.SRK_RECORD.tag
+    TAG = AHABTags.SRK_RECORD
     VERSION = AHABSignAlgorithm.tags()
     ECC_KEY_TYPE: ClassVar[dict[EccCurve, int]] = {
         EccCurve.SECP521R1: 0x3,
@@ -226,7 +226,7 @@ class SRKRecordBase(HeaderContainerInverted):
         super().__init__(
             tag=self.TAG,
             length=-1,
-            version=signing_algorithm.tag,
+            version=signing_algorithm,
         )
         self.chip_config = chip_config
         self.src_key = src_key
@@ -436,7 +436,7 @@ class SRKRecordBase(HeaderContainerInverted):
                 self.tag,
                 self.length,
                 self.version,
-                self.hash_algorithm.tag,
+                self.hash_algorithm,
                 self.key_size,
                 RESERVED,
                 self.srk_flags,
@@ -592,7 +592,9 @@ class SRKRecordBase(HeaderContainerInverted):
             return cls(
                 src_key=public_key,
                 signing_algorithm=sig_enum.from_label("RSA_PSS"),
-                hash_type=hash_algorithm or hash_enum.from_label("SHA256"),
+                hash_type=(
+                    hash_algorithm if hash_algorithm is not None else hash_enum.from_label("SHA256")
+                ),
                 key_size=key_size,
                 srk_flags=srk_flags,
                 crypto_params=par_n.to_bytes(
@@ -612,7 +614,7 @@ class SRKRecordBase(HeaderContainerInverted):
                 raise SPSDKValueError(
                     f"Unsupported ECC key for AHAB container: {public_key.key_size}"
                 )
-            if hash_algorithm:
+            if hash_algorithm is not None:
                 hash_type = hash_algorithm
             else:
                 _ecc_hash_label = {256: "SHA256", 384: "SHA384", 521: "SHA512"}
@@ -639,7 +641,9 @@ class SRKRecordBase(HeaderContainerInverted):
             return cls(
                 src_key=public_key,
                 signing_algorithm=sig_enum.from_label("SM2"),
-                hash_type=hash_algorithm or hash_enum.from_label("SM3"),
+                hash_type=(
+                    hash_algorithm if hash_algorithm is not None else hash_enum.from_label("SM3")
+                ),
                 key_size=key_size,
                 srk_flags=srk_flags,
                 crypto_params=param1 + param2,
@@ -1331,7 +1335,9 @@ class SRKRecordV2(SRKRecordBase):
 
         return KeyParameters(
             signing_algorithm=sig_enum.from_label("RSA_PSS"),
-            hash_type=hash_algorithm or hash_enum.from_label("SHA256"),
+            hash_type=(
+                hash_algorithm if hash_algorithm is not None else hash_enum.from_label("SHA256")
+            ),
             key_size=cls.RSA_KEY_TYPE[public_key.key_size],
         )
 
@@ -1356,7 +1362,11 @@ class SRKRecordV2(SRKRecordBase):
             raise SPSDKValueError(f"Unsupported ECC key for AHAB container: {public_key.key_size}")
 
         _ecc_hash_label = {256: "SHA256", 384: "SHA384", 521: "SHA512"}
-        hash_type = hash_algorithm or hash_enum.from_label(_ecc_hash_label[public_key.key_size])
+        hash_type = (
+            hash_algorithm
+            if hash_algorithm is not None
+            else hash_enum.from_label(_ecc_hash_label[public_key.key_size])
+        )
 
         return KeyParameters(
             signing_algorithm=AHABSignAlgorithm.ECDSA,
@@ -1381,7 +1391,9 @@ class SRKRecordV2(SRKRecordBase):
 
         return KeyParameters(
             signing_algorithm=sig_enum.from_label("SM2"),
-            hash_type=hash_algorithm or hash_enum.from_label("SM3"),
+            hash_type=(
+                hash_algorithm if hash_algorithm is not None else hash_enum.from_label("SM3")
+            ),
             key_size=cls.SM2_KEY_TYPE,
         )
 
@@ -1402,7 +1414,11 @@ class SRKRecordV2(SRKRecordBase):
         hash_enum = get_hash_algorithm_enum(chip_config)
 
         _dilithium_hash_label = {3: "SHA384", 5: "SHA512"}
-        hash_type = hash_algorithm or hash_enum.from_label(_dilithium_hash_label[public_key.level])
+        hash_type = (
+            hash_algorithm
+            if hash_algorithm is not None
+            else hash_enum.from_label(_dilithium_hash_label[public_key.level])
+        )
 
         return KeyParameters(
             signing_algorithm=AHABSignAlgorithm.DILITHIUM,
@@ -1435,7 +1451,11 @@ class SRKRecordV2(SRKRecordBase):
             ) from exc
 
         _dilithium_hash_label = {3: "SHA384", 5: "SHA512"}
-        hash_type = hash_algorithm or hash_enum.from_label(_dilithium_hash_label[public_key.level])
+        hash_type = (
+            hash_algorithm
+            if hash_algorithm is not None
+            else hash_enum.from_label(_dilithium_hash_label[public_key.level])
+        )
 
         return KeyParameters(
             signing_algorithm=AHABSignAlgorithm.ML_DSA,
@@ -1461,7 +1481,9 @@ class SRKRecordV2(SRKRecordBase):
 
         return KeyParameters(
             signing_algorithm=AHABSignAlgorithm.LMS,
-            hash_type=hash_algorithm or hash_enum.from_label("SHA256"),
+            hash_type=(
+                hash_algorithm if hash_algorithm is not None else hash_enum.from_label("SHA256")
+            ),
             key_size=cls.LMS_KEY_TYPE[public_key.params.hash_length],
         )
 
@@ -1597,7 +1619,7 @@ class SRKData(HeaderContainer):
     :cvar VERSION: Version number for SRK data format.
     """
 
-    TAG = AHABTags.SRK_DATA.tag
+    TAG = AHABTags.SRK_DATA
     VERSION = 0
     DIFF_ATTRIBUTES_VALUES: ClassVar[list[str]] = ["srk_id", "data"]
 
@@ -1845,7 +1867,7 @@ class SRKTable(HeaderContainerInverted):
     :cvar SRK_RECORDS_CNT: Maximum number of SRK records in table.
     """
 
-    TAG = AHABTags.SRK_TABLE.tag
+    TAG = AHABTags.SRK_TABLE
     VERSION = 0x42
     SRK_HASH_ALGORITHM = EnumHashAlgorithm.SHA256
     SRK_RECORDS_CNT = 4
@@ -2103,9 +2125,9 @@ class SRKTable(HeaderContainerInverted):
         for i, srk_rec in enumerate(self.srk_records):
             ret.add_child(srk_rec.verify(f"SRK record[{i}]"))
 
-        srk_records_info = {
+        srk_records_info: dict[str, list[int]] = {
             "Signing algorithm": [record.version for record in self.srk_records],
-            "Hash algorithm": [record.hash_algorithm.tag for record in self.srk_records],
+            "Hash algorithm": [record.hash_algorithm for record in self.srk_records],
             "Key Size": [record.key_size for record in self.srk_records],
             "Length": [record.length for record in self.srk_records],
             "Flags": [record.srk_flags for record in self.srk_records],
@@ -2456,7 +2478,7 @@ class SRKTableArray(HeaderContainer):
     :cvar SRK_TABLE_MAX_CNT: Maximum allowed number of SRK tables.
     """
 
-    TAG = AHABTags.SRK_TABLE_ARRAY.tag
+    TAG = AHABTags.SRK_TABLE_ARRAY
     VERSION = 0x00
     SRK_TABLE_MIN_CNT = 1
     SRK_TABLE_MAX_CNT = 2

@@ -628,22 +628,22 @@ class KeyImportTLV(TLV):
         """
         key_usage = 0
         for usage in self.key_usage:
-            key_usage |= usage.tag
+            key_usage |= usage
 
         ret = b""
         ret += bytes(self.KiMagic(self.HEADER_MAGIC.encode()))
         ret += bytes(self.KiKeyId(self.key_id.to_bytes(4, "big")))
-        ret += bytes(self.KiKeyAlgorithm(self.permitted_algorithm.tag.to_bytes(4, "big")))
+        ret += bytes(self.KiKeyAlgorithm(self.permitted_algorithm.to_bytes(4, "big")))
         ret += bytes(self.KiKeyUsage(key_usage.to_bytes(4, "big")))
-        ret += bytes(self.KiKeyType(self.key_type.tag.to_bytes(2, "big")))
+        ret += bytes(self.KiKeyType(self.key_type.to_bytes(2, "big")))
         ret += bytes(self.KiKeyBitsSize(self.key_size_bits.to_bytes(4, "big")))
-        ret += bytes(self.KiKeyLifeTime(self.key_lifetime.tag.to_bytes(4, "big")))
-        ret += bytes(self.KiKeyLifeCycle(self.key_lifecycle.tag.to_bytes(4, "big")))
+        ret += bytes(self.KiKeyLifeTime(self.key_lifetime.to_bytes(4, "big")))
+        ret += bytes(self.KiKeyLifeCycle(self.key_lifecycle.to_bytes(4, "big")))
         ret += bytes(self.KiImportMkSkKeyId(self.oem_import_mk_sk_key_id.to_bytes(4, "big")))
-        ret += bytes(self.KiWrappingAlgorithm(self.wrapping_algorithm.tag.to_bytes(4, "big")))
+        ret += bytes(self.KiWrappingAlgorithm(self.wrapping_algorithm.to_bytes(4, "big")))
         if self.wrapping_algorithm == WrappingAlgorithm.AES_CBC:
             ret += bytes(self.KiIv(self.iv))
-        ret += bytes(self.KiSigningAlgorithm(self.signing_algorithm.tag.to_bytes(4, "big")))
+        ret += bytes(self.KiSigningAlgorithm(self.signing_algorithm.to_bytes(4, "big")))
         ret += bytes(self.KiEncryptedPrk(self.wrapped_private_key))
         ret += bytes(self.KiSignature(self.signature))
 

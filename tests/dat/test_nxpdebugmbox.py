@@ -22,7 +22,7 @@ import pytest
 from spsdk.apps import nxpdebugmbox
 from spsdk.apps.nxpdebugmbox import main
 from spsdk.apps.utils.utils import SPSDKAppError
-from spsdk.dat.debug_credential import DebugCredentialEdgeLockEnclaveV2
+from spsdk.dat.debug_credential import DebugCredentialCertificate, DebugCredentialEdgeLockEnclaveV2
 from spsdk.dat.dm_commands import (
     EnterISPMode,
     EraseFlash,
@@ -792,7 +792,7 @@ def test_generate_rsa_with_elf2sb(tmpdir: Any, data_dir: str, config: str) -> No
 
 @pytest.mark.parametrize(
     "family, revision",
-    get_all_devices_and_revision("dat"),
+    [(fam.name, fam.revision) for fam in DebugCredentialCertificate.get_supported_families()],
 )
 def test_nxpdebugmbox_get_template(
     cli_runner: CliRunner, tmpdir: Any, family: str, revision: str

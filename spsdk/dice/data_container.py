@@ -20,6 +20,7 @@ from typing_extensions import Self
 
 from spsdk.crypto.hash import EnumHashAlgorithm
 from spsdk.crypto.keys import (
+    MLDSA_SIGNATURE_SIZES,
     PrivateKey,
     PublicKey,
     PublicKeyDilithium,
@@ -33,6 +34,8 @@ from spsdk.utils.spsdk_enum import SpsdkEnum
 
 # ALIGNMENT = 8
 ALIGNMENT = 4
+#: Size of the ML-DSA-87 signature in bytes
+MLDSA87_SIGNATURE_SIZE = MLDSA_SIGNATURE_SIZES[5]
 
 
 class PayloadType(SpsdkEnum):
@@ -271,7 +274,7 @@ class DestinationHeader(BaseElement):
 
         :return: Serialized destination record as bytes.
         """
-        data = struct.pack(self.FORMAT, self.destination_type.tag, 0, 0, 0, self.destination)
+        data = struct.pack(self.FORMAT, self.destination_type, 0, 0, 0, self.destination)
         return data
 
     @classmethod
@@ -300,7 +303,7 @@ class DataEntry(BaseElement):
     :cvar TAG: Entry type tag identifier for standard data entries.
     """
 
-    TAG = EntryType.STANDARD.tag
+    TAG = EntryType.STANDARD
 
     def __init__(self, payload: bytes, payload_type: int, extra: int = 0) -> None:
         """Initialize Standard Data Entry.
@@ -407,7 +410,7 @@ class DataDestinationEntry(DataEntry):
     :cvar TAG: Entry type tag identifier for destination entries.
     """
 
-    TAG = EntryType.DESTINATION.tag
+    TAG = EntryType.DESTINATION
 
     def __init__(
         self,
@@ -506,7 +509,7 @@ class DataAuthenticationEntry(DataEntry):
     :cvar TAG: Entry type tag identifier for authentication entries.
     """
 
-    TAG = EntryType.AUTHENTICATION.tag
+    TAG = EntryType.AUTHENTICATION
 
     def get_auth_type(self) -> AuthenticationType:
         """Get appropriate Authentication type.
@@ -558,7 +561,7 @@ class DataAuthenticationEntryISO(DataAuthenticationEntry):
     used in DICE (Device Identifier Composition Engine) provisioning workflows.
     """
 
-    TAG = EntryType.AUTHENTICATION_ISO.tag
+    TAG = EntryType.AUTHENTICATION_ISO
 
 
 class ContainerHeader(BaseElement):
@@ -811,8 +814,21 @@ class TPDataContainer(BaseElement):
         signature = sign_key.sign(data_to_sign)
 
         self.add_entry(
-            DataAuthenticationEntry(payload=signature, payload_type=auth_type.tag, extra=0x0)
+            DataAuthenticationEntry(payload=signature, payload_type=auth_type, extra=0x0)
         )
+
+    @staticmethod
+    def _is_mldsa_entry(auth_entry: DataAuthenticationEntry) -> bool:
+        """Check if the authentication entry holds an ML-DSA-87 signature.
+
+        The entry tag is not signed and not reliable: a hybrid Prove Genuinity response was seen
+        with the ECDSA signature tagged as MLDSA and the ML-DSA signature tagged as NONE. So the
+        signature size decides.
+
+        :param auth_entry: Authentication entry to check.
+        :return: True if the entry is large enough for an ML-DSA-87 signature.
+        """
+        return auth_entry.header.payload_size >= MLDSA87_SIGNATURE_SIZE
 
     @staticmethod
     def _validate_mldsa(
@@ -831,23 +847,25 @@ class TPDataContainer(BaseElement):
         :raises SPSDKError: If signature payload size is invalid or no MLDSA public key found.
         :return: True if signature is valid, False otherwise.
         """
-        # actual MLDSA-87 signature is 0x1213 bytes long
-        # in the container, the auth_entry contains some padding
-        if auth_entry.header.payload_size < 0x1213:
+        # in the container, the ML-DSA-87 signature is followed by some padding
+        if auth_entry.header.payload_size < MLDSA87_SIGNATURE_SIZE:
             raise SPSDKError(
                 "Invalid MLDSA signature payload size. "
-                f"Expected >= 0x1213, got {auth_entry.header.payload_size:x}"
+                f"Expected >= {MLDSA87_SIGNATURE_SIZE:#x}, got {auth_entry.header.payload_size:#x}"
             )
 
         for public_key in keys:
-            # MLDSA keys might get recognized as Dilithium key, as they have the same length
-            if isinstance(public_key, (PublicKeyMLDSA, PublicKeyDilithium)):
+            # MLDSA keys might get recognized as Dilithium key, as they have the same length,
+            # but the Dilithium algorithm would reject valid ML-DSA signatures
+            if isinstance(public_key, PublicKeyDilithium):
+                public_key = PublicKeyMLDSA.parse(public_key.export())
+            if isinstance(public_key, PublicKeyMLDSA):
                 break
         else:
             raise SPSDKError("Supplied keys don't contain MLDSA public key")
 
         return public_key.verify_signature(
-            auth_entry.payload[:0x1213],
+            auth_entry.payload[:MLDSA87_SIGNATURE_SIZE],
             data_to_validate,
             algorithm=EnumHashAlgorithm.SHA512,
         )
@@ -876,7 +894,7 @@ class TPDataContainer(BaseElement):
         else:
             raise SPSDKError("Supplied keys doesn't contain EC public key")
 
-        if auth_entry.header.tag == EntryType.AUTHENTICATION_ISO.tag:
+        if auth_entry.header.tag == EntryType.AUTHENTICATION_ISO:
             # need to find the ISO padding and remove it before signature verification
             padding_start = auth_entry.payload.find(b"\x80\x00\x00\x00")
             signature = (
@@ -889,13 +907,12 @@ class TPDataContainer(BaseElement):
     def validate(self, keys: list[bytes | PublicKey]) -> bool:
         """Validate signature/authentication code.
 
-        The method validates all authentication entries in the data container using the provided keys.
-        It supports ECDSA and MLDSA authentication types and ensures that the number of keys matches
-        the number of authentication entries.
+        Every authentication entry is verified with the provided keys; the signature algorithm
+        (ECDSA or ML-DSA-87) is selected by the signature size. The number of keys must match the
+        number of authentication entries and every ML-DSA key needs its own ML-DSA signature.
 
         :param keys: List of keys (bytes or PublicKey objects) for validating signatures.
-        :raises SPSDKError: No data/authentication entries, key count mismatch, validation failure,
-                           or unknown authentication type.
+        :raises SPSDKError: Missing entries, key count mismatch or invalid signature.
         :return: True if all signatures/authentication codes are valid.
         """
         data_entries = self.get_data_entries()
@@ -909,25 +926,31 @@ class TPDataContainer(BaseElement):
         data_to_validate = self.get_tbs_data()
 
         if len(keys) != len(auth_entries):
-            raise SPSDKError("Number of keys does not match number of authentication entries")
+            signatures = ", ".join(
+                "ML-DSA-87" if self._is_mldsa_entry(entry) else "ECDSA" for entry in auth_entries
+            )
+            raise SPSDKError(
+                f"Number of keys ({len(keys)}) does not match number of signatures "
+                f"({len(auth_entries)}: {signatures}); provide one public key per signature"
+            )
 
         key_candidates: list[PublicKey] = [
             PublicKey.parse(key) if isinstance(key, bytes) else key for key in keys
         ]
 
+        mldsa_keys = [
+            key for key in key_candidates if isinstance(key, (PublicKeyMLDSA, PublicKeyDilithium))
+        ]
+        mldsa_entries = [entry for entry in auth_entries if self._is_mldsa_entry(entry)]
+        if len(mldsa_keys) != len(mldsa_entries):
+            raise SPSDKError("Number of ML-DSA keys does not match number of ML-DSA signatures")
+
         for i, auth_entry in enumerate(auth_entries):
-
-            if auth_entry.get_auth_type() == AuthenticationType.MLDSA:
-                if not self._validate_ecdsa(auth_entry, key_candidates, data_to_validate):
+            if self._is_mldsa_entry(auth_entry):
+                if not self._validate_mldsa(auth_entry, key_candidates, data_to_validate):
                     raise SPSDKError(f"Authentication failed for MLDSA (entry #{i})")
-                break
-
-            if auth_entry.get_auth_type() == AuthenticationType.ECDSA:
-                if not self._validate_ecdsa(auth_entry, key_candidates, data_to_validate):
-                    raise SPSDKError(f"Authentication failed for ECDSA (entry #{i})")
-                break
-
-            raise SPSDKError(f"Invalid/unknown authentication type {auth_entry} for entry #{i}")
+            elif not self._validate_ecdsa(auth_entry, key_candidates, data_to_validate):
+                raise SPSDKError(f"Authentication failed for ECDSA (entry #{i})")
 
         return True
 

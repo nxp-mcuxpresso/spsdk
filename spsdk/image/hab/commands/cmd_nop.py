@@ -60,7 +60,7 @@ class CmdNop(CmdBase):
         :param data: Binary data to be parsed into NOP command.
         :return: Parsed NOP command object.
         """
-        header = CmdHeader.parse(data, CmdTag.NOP.tag)
+        header = CmdHeader.parse(data, CmdTag.NOP)
         if header.length != header.size:
             pass
         return cls(header.param)

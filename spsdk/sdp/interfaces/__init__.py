@@ -12,5 +12,7 @@ communication, including UART and USB interface options for connecting to NXP MC
 
 from spsdk.sdp.interfaces.uart import SdpUARTInterface
 from spsdk.sdp.interfaces.usb import SdpUSBInterface
+from spsdk.sdp.interfaces.usb_hid import SdpUSBHidInterface
+from spsdk.sdp.interfaces.usb_ocp import SdpUSBOcpInterface
 
-SDPDeviceTypes = SdpUARTInterface | SdpUSBInterface
+SDPDeviceTypes = SdpUARTInterface | SdpUSBHidInterface | SdpUSBOcpInterface | SdpUSBInterface

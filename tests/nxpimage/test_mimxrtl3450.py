@@ -11,6 +11,7 @@ map, the SB4.0 command set, the xSPI NOR boot layout and the supported ISP
 interfaces.
 """
 
+import json
 import os
 
 import pytest
@@ -18,10 +19,11 @@ import pytest
 from spsdk.apps import nxpimage
 from spsdk.fuses.fuse_registers import FuseRegisters
 from spsdk.image.mbi.mbi import MasterBootImage
+from spsdk.image.mbi.mbi_mixin import Mbi_MixinAhab
 from spsdk.sbfile.sb4.images import SecureBinary4
 from spsdk.utils.database import DatabaseManager
 from spsdk.utils.family import FamilyRevision, get_db, get_device
-from spsdk.utils.misc import Endianness
+from spsdk.utils.misc import Endianness, load_binary, write_file
 from tests.cli_runner import CliRunner
 
 FAMILY = FamilyRevision("mimxrtl3450")
@@ -52,6 +54,7 @@ def test_supported_features() -> None:
         "dat",
         "debug_probe",
         "devhsm",
+        "dice",
         "fcb",
         "fuses",
         "mbi",
@@ -200,6 +203,41 @@ def test_mbi_supported_classes() -> None:
         "mimxrtl3450_load_to_ram_plain",
         "mimxrtl3450_load_to_ram_crc",
     }
+
+
+def test_mbi_signed_xip_sha256_image_hash(
+    cli_runner: CliRunner, tests_root_dir: str, tmpdir: str
+) -> None:
+    """Signed XIP image with P-256 keys is created with the SHA256 image hash type."""
+    keys_dir = os.path.join(tests_root_dir, "_data", "keys", "ecc256")
+    app_path = os.path.join(tmpdir, "app.bin")
+    write_file(bytes(range(256)) * 16, app_path, mode="wb")
+    output = os.path.join(tmpdir, "mbi.bin")
+    config = {
+        "family": FAMILY.name,
+        "outputImageExecutionTarget": "xip",
+        "outputImageAuthenticationType": "signed",
+        "inputImageFile": app_path,
+        "outputImageExecutionAddress": 0x6000_1000,
+        "srk_set": "oem",
+        "used_srk_id": 0,
+        "signer": os.path.join(keys_dir, "srk0_ecc256.pem"),
+        "srk_table": {
+            "srk_array": [os.path.join(keys_dir, f"srk{i}_ecc256.pub") for i in range(4)]
+        },
+        "image_hash_type": "sha256",
+        "masterBootOutputFile": output,
+    }
+    config_path = os.path.join(tmpdir, "mbi_config.json")
+    write_file(json.dumps(config), config_path)
+
+    cli_runner.invoke(nxpimage.main, ["mbi", "export", "-c", config_path])
+
+    mbi = MasterBootImage.parse(load_binary(output), FAMILY)
+    assert isinstance(mbi, Mbi_MixinAhab)
+    image = mbi.ahab.image_array[0]
+    assert image.get_hash_from_flags(image.flags).label.lower() == "sha256"
+    assert not mbi.verify().has_errors
 
 
 def test_sb40_family_is_supported() -> None:

@@ -114,7 +114,7 @@ class AhabCertificate(FeatureBaseClass, HeaderContainer):
     FEATURE = DatabaseManager.AHAB
     SUB_FEATURE = "certificate_supported"
 
-    TAG = AHABTags.CERTIFICATE.tag
+    TAG = AHABTags.CERTIFICATE
     VERSION = 0x02
     PERM_NXP: ClassVar[dict[str, int]] = {
         "container": 0x01,

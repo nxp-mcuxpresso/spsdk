@@ -765,7 +765,7 @@ class El2GoInterfaceHandlerMboot(EL2GOInterfaceHandler):
                 status = device.el2go_close_device(client.tp_data_address, dry_run=dry_run)
                 if status is None:
                     raise SPSDKError("Provisioning failed. No response from the firmware.")
-                if status != StatusCode.EL2GO_PROV_SUCCESS.tag:
+                if status != StatusCode.EL2GO_PROV_SUCCESS:
                     raise SPSDKError(
                         f"Provisioning failed with status: {stringify_status_code(status)}"
                     )
@@ -807,7 +807,7 @@ class El2GoInterfaceHandlerMboot(EL2GOInterfaceHandler):
                 )
                 if status is None:
                     raise SPSDKError("Provisioning failed. No response from the firmware.")
-                if status != StatusCode.EL2GO_PROV_SUCCESS.tag:
+                if status != StatusCode.EL2GO_PROV_SUCCESS:
                     raise SPSDKError(
                         f"Provisioning failed with status: {stringify_status_code(status)}"
                     )

@@ -12,7 +12,7 @@ and secure provisioning operations.
 """
 
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from struct import pack
 from typing import Any
 
@@ -74,6 +74,7 @@ class RomInfo:
     no_cmd: bool
     hid_ep1: bool
     hid_pack_size: int
+    ocp_params: dict[str, Any] = field(default_factory=dict)
 
 
 class SDPS:
@@ -128,6 +129,7 @@ class SDPS:
             no_cmd=device.info.isp.rom.protocol_params.get("no_cmd", True),
             hid_ep1=device.info.isp.rom.protocol_params.get("hid_ep1", True),
             hid_pack_size=device.info.isp.rom.protocol_params.get("hid_pack_size", 1020),
+            ocp_params=dict(device.info.isp.rom.protocol_params.get("ocp_params", {})),
         )
 
     @property
@@ -216,6 +218,24 @@ class SDPS:
         :raises SPSDKError: Failure occurred in middle of transfer process.
         """
         try:
+            interface_transport = getattr(self._interface, "transport", None)
+            if (
+                interface_transport == "ocp"
+                or getattr(self._interface, "identifier", None) == "usb_ocp"
+            ):
+                write_file = getattr(self._interface, "write_file", None)
+                if not callable(write_file):
+                    raise SPSDKError("OCP interface does not implement image transfer entrypoint")
+                ocp_config = {
+                    "cms_index": 0,
+                    "activate_after_write": True,
+                }
+                ocp_config.update(self.rom_info.ocp_params)
+                self._interface.configure(ocp_config)
+                logger.info(f"OCP recovery started: uploading image ({len(data)} bytes).")
+                write_file(data)
+                logger.info("OCP recovery flow finished.")
+                return
             self._interface.configure(
                 {
                     "hid_ep1": self.rom_info.hid_ep1,
@@ -224,7 +244,7 @@ class SDPS:
             )
             if not self.rom_info.no_cmd:
                 cmd_packet = CmdPacket(
-                    signature=CommandSignature.CBW_BLTC_SIGNATURE.tag,
+                    signature=CommandSignature.CBW_BLTC_SIGNATURE,
                     length=len(data),
                     flags=CommandFlag.HOST_TO_DEVICE_DIR,
                     command=CommandTag.FW_DOWNLOAD,
@@ -300,7 +320,7 @@ class CmdPacket(CmdPacketBase):
             self.signature,
             self.tag,
             self.length,
-            self.flags.tag,
-            self.cdb_command.tag,
+            self.flags,
+            self.cdb_command,
             swap32(self.length),
         )

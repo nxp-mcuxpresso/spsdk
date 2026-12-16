@@ -76,7 +76,7 @@ class SegCSF(PaddingSegment):
         :param enabled: Whether the CSF segment is enabled, defaults to False
         """
         super().__init__()
-        self._header = Header(SegmentTag.CSF.tag, version)
+        self._header = Header(SegmentTag.CSF, version)
         self.enabled = enabled
         self._commands: list[CmdBase] = []
         # additional command data: keys and certificates; these data are stored after the commands
@@ -362,7 +362,7 @@ class SegCSF(PaddingSegment):
         :raises SPSDKCorruptedException: When a command cannot be parsed successfully.
         :return: SegCSF instance with parsed commands and configuration.
         """
-        header = Header.parse(data, SegmentTag.CSF.tag)
+        header = Header.parse(data, SegmentTag.CSF)
         index = header.size
         obj = cls(version=header.param, enabled=True)
         obj.no_signature_updates = True

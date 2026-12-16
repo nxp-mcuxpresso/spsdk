@@ -13,11 +13,18 @@ Affected functionality is the following:
 - PE Micro debug probe support, installable via `pip install spsdk-pemicro`
 - Added support for Lauterbach debug probe, installable via `pip install spsdk-lauterbach`
 
-J-Link and PE Micro over PyOCD is kept in the base SPSDK installation.
+J-Link and PE Micro over PyOCD was kept in the base SPSDK installation until SPSDK 3.13 (see below).
 
 ## SPSDK 3.0 changes
 
 Standalone Python module plugin has been deprecated in favor of Python package.
+
+## SPSDK 3.13 changes
+
+- The PyOCD debug probe plugin `spsdk-pyocd` is no longer installed with SPSDK. The default installation contains only the MCU-Link debug probe plugin `spsdk-mcu-link`. Install the plugin of your debug probe, e.g. `pip install "spsdk[jlink]"` for J-Link or `pip install spsdk-pyocd` for PyOCD.
+- `DebugProbeCoreSightOnly` must be imported from `spsdk.debuggers.debug_probe_arm`. Debug probe plugins importing it from `spsdk.debuggers.debug_probe` can't be loaded; update the NXP debug probe plugins to at least spsdk-jlink 0.3.12, spsdk-pemicro 0.3.12, spsdk-pyocd 0.3.12, spsdk-lauterbach 0.5.9 and spsdk-mcu-link 0.6.18.
+
+See the [migration guide](https://spsdk.readthedocs.io/en/latest/migration_guide.html) for details.
 
 ## Supported plugin types
 

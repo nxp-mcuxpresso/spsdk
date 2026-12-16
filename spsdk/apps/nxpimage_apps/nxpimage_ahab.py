@@ -228,7 +228,7 @@ def ahab_parse(
 
                     if dek_value:
                         container.signature_block.blob.dek = load_hex_string(
-                            dek_value, container.signature_block.blob._size // 8
+                            dek_value, container.signature_block.blob.size // 8
                         )
                         container.decrypt_data()
                     else:
@@ -455,7 +455,7 @@ def ahab_verify(family: FamilyRevision, binary: str, dek: tuple[str, ...], probl
                     dek_value = dek_map[container_idx]
 
                 cnt.signature_block.blob.dek = (
-                    load_hex_string(dek_value, cnt.signature_block.blob._size // 8)
+                    load_hex_string(dek_value, cnt.signature_block.blob.size // 8)
                     if dek_value
                     else None
                 )

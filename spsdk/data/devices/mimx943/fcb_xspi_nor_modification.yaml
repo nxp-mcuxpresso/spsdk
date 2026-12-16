@@ -1,0 +1,1300 @@
+# Copyright 2026 NXP
+#
+# SPDX-License-Identifier: BSD-3-Clause
+
+field082:
+  bitfields:
+    field082-bits-0-7:
+      no_yaml_comments: true
+    field082-bits-10-15:
+      no_yaml_comments: true
+    field082-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field084:
+  bitfields:
+    field084-bits-0-7:
+      no_yaml_comments: true
+    field084-bits-10-15:
+      no_yaml_comments: true
+    field084-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field086:
+  bitfields:
+    field086-bits-0-7:
+      no_yaml_comments: true
+    field086-bits-10-15:
+      no_yaml_comments: true
+    field086-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field088:
+  bitfields:
+    field088-bits-0-7:
+      no_yaml_comments: true
+    field088-bits-10-15:
+      no_yaml_comments: true
+    field088-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field08A:
+  bitfields:
+    field08A-bits-0-7:
+      no_yaml_comments: true
+    field08A-bits-10-15:
+      no_yaml_comments: true
+    field08A-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field08C:
+  bitfields:
+    field08C-bits-0-7:
+      no_yaml_comments: true
+    field08C-bits-10-15:
+      no_yaml_comments: true
+    field08C-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field08E:
+  bitfields:
+    field08E-bits-0-7:
+      no_yaml_comments: true
+    field08E-bits-10-15:
+      no_yaml_comments: true
+    field08E-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field090:
+  bitfields:
+    field090-bits-0-7:
+      no_yaml_comments: true
+    field090-bits-10-15:
+      no_yaml_comments: true
+    field090-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field092:
+  bitfields:
+    field092-bits-0-7:
+      no_yaml_comments: true
+    field092-bits-10-15:
+      no_yaml_comments: true
+    field092-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field096:
+  bitfields:
+    field096-bits-0-7:
+      no_yaml_comments: true
+    field096-bits-10-15:
+      no_yaml_comments: true
+    field096-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field098:
+  bitfields:
+    field098-bits-0-7:
+      no_yaml_comments: true
+    field098-bits-10-15:
+      no_yaml_comments: true
+    field098-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field09A:
+  bitfields:
+    field09A-bits-0-7:
+      no_yaml_comments: true
+    field09A-bits-10-15:
+      no_yaml_comments: true
+    field09A-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field09C:
+  bitfields:
+    field09C-bits-0-7:
+      no_yaml_comments: true
+    field09C-bits-10-15:
+      no_yaml_comments: true
+    field09C-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field09E:
+  bitfields:
+    field09E-bits-0-7:
+      no_yaml_comments: true
+    field09E-bits-10-15:
+      no_yaml_comments: true
+    field09E-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field0A0:
+  bitfields:
+    field0A0-bits-0-7:
+      no_yaml_comments: true
+    field0A0-bits-10-15:
+      no_yaml_comments: true
+    field0A0-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field0A2:
+  bitfields:
+    field0A2-bits-0-7:
+      no_yaml_comments: true
+    field0A2-bits-10-15:
+      no_yaml_comments: true
+    field0A2-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field0A4:
+  bitfields:
+    field0A4-bits-0-7:
+      no_yaml_comments: true
+    field0A4-bits-10-15:
+      no_yaml_comments: true
+    field0A4-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field0A6:
+  bitfields:
+    field0A6-bits-0-7:
+      no_yaml_comments: true
+    field0A6-bits-10-15:
+      no_yaml_comments: true
+    field0A6-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field0AA:
+  bitfields:
+    field0AA-bits-0-7:
+      no_yaml_comments: true
+    field0AA-bits-10-15:
+      no_yaml_comments: true
+    field0AA-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field0AC:
+  bitfields:
+    field0AC-bits-0-7:
+      no_yaml_comments: true
+    field0AC-bits-10-15:
+      no_yaml_comments: true
+    field0AC-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field0AE:
+  bitfields:
+    field0AE-bits-0-7:
+      no_yaml_comments: true
+    field0AE-bits-10-15:
+      no_yaml_comments: true
+    field0AE-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field0B0:
+  bitfields:
+    field0B0-bits-0-7:
+      no_yaml_comments: true
+    field0B0-bits-10-15:
+      no_yaml_comments: true
+    field0B0-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field0B2:
+  bitfields:
+    field0B2-bits-0-7:
+      no_yaml_comments: true
+    field0B2-bits-10-15:
+      no_yaml_comments: true
+    field0B2-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field0B4:
+  bitfields:
+    field0B4-bits-0-7:
+      no_yaml_comments: true
+    field0B4-bits-10-15:
+      no_yaml_comments: true
+    field0B4-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field0B6:
+  bitfields:
+    field0B6-bits-0-7:
+      no_yaml_comments: true
+    field0B6-bits-10-15:
+      no_yaml_comments: true
+    field0B6-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field0B8:
+  bitfields:
+    field0B8-bits-0-7:
+      no_yaml_comments: true
+    field0B8-bits-10-15:
+      no_yaml_comments: true
+    field0B8-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field0BA:
+  bitfields:
+    field0BA-bits-0-7:
+      no_yaml_comments: true
+    field0BA-bits-10-15:
+      no_yaml_comments: true
+    field0BA-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field0BE:
+  bitfields:
+    field0BE-bits-0-7:
+      no_yaml_comments: true
+    field0BE-bits-10-15:
+      no_yaml_comments: true
+    field0BE-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field0C0:
+  bitfields:
+    field0C0-bits-0-7:
+      no_yaml_comments: true
+    field0C0-bits-10-15:
+      no_yaml_comments: true
+    field0C0-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field0C2:
+  bitfields:
+    field0C2-bits-0-7:
+      no_yaml_comments: true
+    field0C2-bits-10-15:
+      no_yaml_comments: true
+    field0C2-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field0C4:
+  bitfields:
+    field0C4-bits-0-7:
+      no_yaml_comments: true
+    field0C4-bits-10-15:
+      no_yaml_comments: true
+    field0C4-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field0C6:
+  bitfields:
+    field0C6-bits-0-7:
+      no_yaml_comments: true
+    field0C6-bits-10-15:
+      no_yaml_comments: true
+    field0C6-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field0C8:
+  bitfields:
+    field0C8-bits-0-7:
+      no_yaml_comments: true
+    field0C8-bits-10-15:
+      no_yaml_comments: true
+    field0C8-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field0CA:
+  bitfields:
+    field0CA-bits-0-7:
+      no_yaml_comments: true
+    field0CA-bits-10-15:
+      no_yaml_comments: true
+    field0CA-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field0CC:
+  bitfields:
+    field0CC-bits-0-7:
+      no_yaml_comments: true
+    field0CC-bits-10-15:
+      no_yaml_comments: true
+    field0CC-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field0CE:
+  bitfields:
+    field0CE-bits-0-7:
+      no_yaml_comments: true
+    field0CE-bits-10-15:
+      no_yaml_comments: true
+    field0CE-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field0D2:
+  bitfields:
+    field0D2-bits-0-7:
+      no_yaml_comments: true
+    field0D2-bits-10-15:
+      no_yaml_comments: true
+    field0D2-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field0D4:
+  bitfields:
+    field0D4-bits-0-7:
+      no_yaml_comments: true
+    field0D4-bits-10-15:
+      no_yaml_comments: true
+    field0D4-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field0D6:
+  bitfields:
+    field0D6-bits-0-7:
+      no_yaml_comments: true
+    field0D6-bits-10-15:
+      no_yaml_comments: true
+    field0D6-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field0D8:
+  bitfields:
+    field0D8-bits-0-7:
+      no_yaml_comments: true
+    field0D8-bits-10-15:
+      no_yaml_comments: true
+    field0D8-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field0DA:
+  bitfields:
+    field0DA-bits-0-7:
+      no_yaml_comments: true
+    field0DA-bits-10-15:
+      no_yaml_comments: true
+    field0DA-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field0DC:
+  bitfields:
+    field0DC-bits-0-7:
+      no_yaml_comments: true
+    field0DC-bits-10-15:
+      no_yaml_comments: true
+    field0DC-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field0DE:
+  bitfields:
+    field0DE-bits-0-7:
+      no_yaml_comments: true
+    field0DE-bits-10-15:
+      no_yaml_comments: true
+    field0DE-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field0E0:
+  bitfields:
+    field0E0-bits-0-7:
+      no_yaml_comments: true
+    field0E0-bits-10-15:
+      no_yaml_comments: true
+    field0E0-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field0E2:
+  bitfields:
+    field0E2-bits-0-7:
+      no_yaml_comments: true
+    field0E2-bits-10-15:
+      no_yaml_comments: true
+    field0E2-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field0E6:
+  bitfields:
+    field0E6-bits-0-7:
+      no_yaml_comments: true
+    field0E6-bits-10-15:
+      no_yaml_comments: true
+    field0E6-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field0E8:
+  bitfields:
+    field0E8-bits-0-7:
+      no_yaml_comments: true
+    field0E8-bits-10-15:
+      no_yaml_comments: true
+    field0E8-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field0EA:
+  bitfields:
+    field0EA-bits-0-7:
+      no_yaml_comments: true
+    field0EA-bits-10-15:
+      no_yaml_comments: true
+    field0EA-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field0EC:
+  bitfields:
+    field0EC-bits-0-7:
+      no_yaml_comments: true
+    field0EC-bits-10-15:
+      no_yaml_comments: true
+    field0EC-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field0EE:
+  bitfields:
+    field0EE-bits-0-7:
+      no_yaml_comments: true
+    field0EE-bits-10-15:
+      no_yaml_comments: true
+    field0EE-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field0F0:
+  bitfields:
+    field0F0-bits-0-7:
+      no_yaml_comments: true
+    field0F0-bits-10-15:
+      no_yaml_comments: true
+    field0F0-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field0F2:
+  bitfields:
+    field0F2-bits-0-7:
+      no_yaml_comments: true
+    field0F2-bits-10-15:
+      no_yaml_comments: true
+    field0F2-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field0F4:
+  bitfields:
+    field0F4-bits-0-7:
+      no_yaml_comments: true
+    field0F4-bits-10-15:
+      no_yaml_comments: true
+    field0F4-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field0F6:
+  bitfields:
+    field0F6-bits-0-7:
+      no_yaml_comments: true
+    field0F6-bits-10-15:
+      no_yaml_comments: true
+    field0F6-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field0FA:
+  bitfields:
+    field0FA-bits-0-7:
+      no_yaml_comments: true
+    field0FA-bits-10-15:
+      no_yaml_comments: true
+    field0FA-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field0FC:
+  bitfields:
+    field0FC-bits-0-7:
+      no_yaml_comments: true
+    field0FC-bits-10-15:
+      no_yaml_comments: true
+    field0FC-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field0FE:
+  bitfields:
+    field0FE-bits-0-7:
+      no_yaml_comments: true
+    field0FE-bits-10-15:
+      no_yaml_comments: true
+    field0FE-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field100:
+  bitfields:
+    field100-bits-0-7:
+      no_yaml_comments: true
+    field100-bits-10-15:
+      no_yaml_comments: true
+    field100-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field102:
+  bitfields:
+    field102-bits-0-7:
+      no_yaml_comments: true
+    field102-bits-10-15:
+      no_yaml_comments: true
+    field102-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field104:
+  bitfields:
+    field104-bits-0-7:
+      no_yaml_comments: true
+    field104-bits-10-15:
+      no_yaml_comments: true
+    field104-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field106:
+  bitfields:
+    field106-bits-0-7:
+      no_yaml_comments: true
+    field106-bits-10-15:
+      no_yaml_comments: true
+    field106-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field108:
+  bitfields:
+    field108-bits-0-7:
+      no_yaml_comments: true
+    field108-bits-10-15:
+      no_yaml_comments: true
+    field108-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field10A:
+  bitfields:
+    field10A-bits-0-7:
+      no_yaml_comments: true
+    field10A-bits-10-15:
+      no_yaml_comments: true
+    field10A-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field10E:
+  bitfields:
+    field10E-bits-0-7:
+      no_yaml_comments: true
+    field10E-bits-10-15:
+      no_yaml_comments: true
+    field10E-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field110:
+  bitfields:
+    field110-bits-0-7:
+      no_yaml_comments: true
+    field110-bits-10-15:
+      no_yaml_comments: true
+    field110-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field112:
+  bitfields:
+    field112-bits-0-7:
+      no_yaml_comments: true
+    field112-bits-10-15:
+      no_yaml_comments: true
+    field112-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field114:
+  bitfields:
+    field114-bits-0-7:
+      no_yaml_comments: true
+    field114-bits-10-15:
+      no_yaml_comments: true
+    field114-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field116:
+  bitfields:
+    field116-bits-0-7:
+      no_yaml_comments: true
+    field116-bits-10-15:
+      no_yaml_comments: true
+    field116-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field118:
+  bitfields:
+    field118-bits-0-7:
+      no_yaml_comments: true
+    field118-bits-10-15:
+      no_yaml_comments: true
+    field118-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field11A:
+  bitfields:
+    field11A-bits-0-7:
+      no_yaml_comments: true
+    field11A-bits-10-15:
+      no_yaml_comments: true
+    field11A-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field11C:
+  bitfields:
+    field11C-bits-0-7:
+      no_yaml_comments: true
+    field11C-bits-10-15:
+      no_yaml_comments: true
+    field11C-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field11E:
+  bitfields:
+    field11E-bits-0-7:
+      no_yaml_comments: true
+    field11E-bits-10-15:
+      no_yaml_comments: true
+    field11E-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field122:
+  bitfields:
+    field122-bits-0-7:
+      no_yaml_comments: true
+    field122-bits-10-15:
+      no_yaml_comments: true
+    field122-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field124:
+  bitfields:
+    field124-bits-0-7:
+      no_yaml_comments: true
+    field124-bits-10-15:
+      no_yaml_comments: true
+    field124-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field126:
+  bitfields:
+    field126-bits-0-7:
+      no_yaml_comments: true
+    field126-bits-10-15:
+      no_yaml_comments: true
+    field126-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field128:
+  bitfields:
+    field128-bits-0-7:
+      no_yaml_comments: true
+    field128-bits-10-15:
+      no_yaml_comments: true
+    field128-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field12A:
+  bitfields:
+    field12A-bits-0-7:
+      no_yaml_comments: true
+    field12A-bits-10-15:
+      no_yaml_comments: true
+    field12A-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field12C:
+  bitfields:
+    field12C-bits-0-7:
+      no_yaml_comments: true
+    field12C-bits-10-15:
+      no_yaml_comments: true
+    field12C-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field12E:
+  bitfields:
+    field12E-bits-0-7:
+      no_yaml_comments: true
+    field12E-bits-10-15:
+      no_yaml_comments: true
+    field12E-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field130:
+  bitfields:
+    field130-bits-0-7:
+      no_yaml_comments: true
+    field130-bits-10-15:
+      no_yaml_comments: true
+    field130-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field132:
+  bitfields:
+    field132-bits-0-7:
+      no_yaml_comments: true
+    field132-bits-10-15:
+      no_yaml_comments: true
+    field132-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field136:
+  bitfields:
+    field136-bits-0-7:
+      no_yaml_comments: true
+    field136-bits-10-15:
+      no_yaml_comments: true
+    field136-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field138:
+  bitfields:
+    field138-bits-0-7:
+      no_yaml_comments: true
+    field138-bits-10-15:
+      no_yaml_comments: true
+    field138-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field13A:
+  bitfields:
+    field13A-bits-0-7:
+      no_yaml_comments: true
+    field13A-bits-10-15:
+      no_yaml_comments: true
+    field13A-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field13C:
+  bitfields:
+    field13C-bits-0-7:
+      no_yaml_comments: true
+    field13C-bits-10-15:
+      no_yaml_comments: true
+    field13C-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field13E:
+  bitfields:
+    field13E-bits-0-7:
+      no_yaml_comments: true
+    field13E-bits-10-15:
+      no_yaml_comments: true
+    field13E-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field140:
+  bitfields:
+    field140-bits-0-7:
+      no_yaml_comments: true
+    field140-bits-10-15:
+      no_yaml_comments: true
+    field140-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field142:
+  bitfields:
+    field142-bits-0-7:
+      no_yaml_comments: true
+    field142-bits-10-15:
+      no_yaml_comments: true
+    field142-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field144:
+  bitfields:
+    field144-bits-0-7:
+      no_yaml_comments: true
+    field144-bits-10-15:
+      no_yaml_comments: true
+    field144-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field146:
+  bitfields:
+    field146-bits-0-7:
+      no_yaml_comments: true
+    field146-bits-10-15:
+      no_yaml_comments: true
+    field146-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field14A:
+  bitfields:
+    field14A-bits-0-7:
+      no_yaml_comments: true
+    field14A-bits-10-15:
+      no_yaml_comments: true
+    field14A-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field14C:
+  bitfields:
+    field14C-bits-0-7:
+      no_yaml_comments: true
+    field14C-bits-10-15:
+      no_yaml_comments: true
+    field14C-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field14E:
+  bitfields:
+    field14E-bits-0-7:
+      no_yaml_comments: true
+    field14E-bits-10-15:
+      no_yaml_comments: true
+    field14E-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field150:
+  bitfields:
+    field150-bits-0-7:
+      no_yaml_comments: true
+    field150-bits-10-15:
+      no_yaml_comments: true
+    field150-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field152:
+  bitfields:
+    field152-bits-0-7:
+      no_yaml_comments: true
+    field152-bits-10-15:
+      no_yaml_comments: true
+    field152-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field154:
+  bitfields:
+    field154-bits-0-7:
+      no_yaml_comments: true
+    field154-bits-10-15:
+      no_yaml_comments: true
+    field154-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field156:
+  bitfields:
+    field156-bits-0-7:
+      no_yaml_comments: true
+    field156-bits-10-15:
+      no_yaml_comments: true
+    field156-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field158:
+  bitfields:
+    field158-bits-0-7:
+      no_yaml_comments: true
+    field158-bits-10-15:
+      no_yaml_comments: true
+    field158-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field15A:
+  bitfields:
+    field15A-bits-0-7:
+      no_yaml_comments: true
+    field15A-bits-10-15:
+      no_yaml_comments: true
+    field15A-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field15E:
+  bitfields:
+    field15E-bits-0-7:
+      no_yaml_comments: true
+    field15E-bits-10-15:
+      no_yaml_comments: true
+    field15E-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field160:
+  bitfields:
+    field160-bits-0-7:
+      no_yaml_comments: true
+    field160-bits-10-15:
+      no_yaml_comments: true
+    field160-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field162:
+  bitfields:
+    field162-bits-0-7:
+      no_yaml_comments: true
+    field162-bits-10-15:
+      no_yaml_comments: true
+    field162-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field164:
+  bitfields:
+    field164-bits-0-7:
+      no_yaml_comments: true
+    field164-bits-10-15:
+      no_yaml_comments: true
+    field164-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field166:
+  bitfields:
+    field166-bits-0-7:
+      no_yaml_comments: true
+    field166-bits-10-15:
+      no_yaml_comments: true
+    field166-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field168:
+  bitfields:
+    field168-bits-0-7:
+      no_yaml_comments: true
+    field168-bits-10-15:
+      no_yaml_comments: true
+    field168-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field16A:
+  bitfields:
+    field16A-bits-0-7:
+      no_yaml_comments: true
+    field16A-bits-10-15:
+      no_yaml_comments: true
+    field16A-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field16C:
+  bitfields:
+    field16C-bits-0-7:
+      no_yaml_comments: true
+    field16C-bits-10-15:
+      no_yaml_comments: true
+    field16C-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field16E:
+  bitfields:
+    field16E-bits-0-7:
+      no_yaml_comments: true
+    field16E-bits-10-15:
+      no_yaml_comments: true
+    field16E-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field172:
+  bitfields:
+    field172-bits-0-7:
+      no_yaml_comments: true
+    field172-bits-10-15:
+      no_yaml_comments: true
+    field172-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field174:
+  bitfields:
+    field174-bits-0-7:
+      no_yaml_comments: true
+    field174-bits-10-15:
+      no_yaml_comments: true
+    field174-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field176:
+  bitfields:
+    field176-bits-0-7:
+      no_yaml_comments: true
+    field176-bits-10-15:
+      no_yaml_comments: true
+    field176-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field178:
+  bitfields:
+    field178-bits-0-7:
+      no_yaml_comments: true
+    field178-bits-10-15:
+      no_yaml_comments: true
+    field178-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field17A:
+  bitfields:
+    field17A-bits-0-7:
+      no_yaml_comments: true
+    field17A-bits-10-15:
+      no_yaml_comments: true
+    field17A-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field17C:
+  bitfields:
+    field17C-bits-0-7:
+      no_yaml_comments: true
+    field17C-bits-10-15:
+      no_yaml_comments: true
+    field17C-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field17E:
+  bitfields:
+    field17E-bits-0-7:
+      no_yaml_comments: true
+    field17E-bits-10-15:
+      no_yaml_comments: true
+    field17E-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field180:
+  bitfields:
+    field180-bits-0-7:
+      no_yaml_comments: true
+    field180-bits-10-15:
+      no_yaml_comments: true
+    field180-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field182:
+  bitfields:
+    field182-bits-0-7:
+      no_yaml_comments: true
+    field182-bits-10-15:
+      no_yaml_comments: true
+    field182-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field186:
+  bitfields:
+    field186-bits-0-7:
+      no_yaml_comments: true
+    field186-bits-10-15:
+      no_yaml_comments: true
+    field186-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field188:
+  bitfields:
+    field188-bits-0-7:
+      no_yaml_comments: true
+    field188-bits-10-15:
+      no_yaml_comments: true
+    field188-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field18A:
+  bitfields:
+    field18A-bits-0-7:
+      no_yaml_comments: true
+    field18A-bits-10-15:
+      no_yaml_comments: true
+    field18A-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field18C:
+  bitfields:
+    field18C-bits-0-7:
+      no_yaml_comments: true
+    field18C-bits-10-15:
+      no_yaml_comments: true
+    field18C-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field18E:
+  bitfields:
+    field18E-bits-0-7:
+      no_yaml_comments: true
+    field18E-bits-10-15:
+      no_yaml_comments: true
+    field18E-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field190:
+  bitfields:
+    field190-bits-0-7:
+      no_yaml_comments: true
+    field190-bits-10-15:
+      no_yaml_comments: true
+    field190-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field192:
+  bitfields:
+    field192-bits-0-7:
+      no_yaml_comments: true
+    field192-bits-10-15:
+      no_yaml_comments: true
+    field192-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field194:
+  bitfields:
+    field194-bits-0-7:
+      no_yaml_comments: true
+    field194-bits-10-15:
+      no_yaml_comments: true
+    field194-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field196:
+  bitfields:
+    field196-bits-0-7:
+      no_yaml_comments: true
+    field196-bits-10-15:
+      no_yaml_comments: true
+    field196-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field19A:
+  bitfields:
+    field19A-bits-0-7:
+      no_yaml_comments: true
+    field19A-bits-10-15:
+      no_yaml_comments: true
+    field19A-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field19C:
+  bitfields:
+    field19C-bits-0-7:
+      no_yaml_comments: true
+    field19C-bits-10-15:
+      no_yaml_comments: true
+    field19C-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field19E:
+  bitfields:
+    field19E-bits-0-7:
+      no_yaml_comments: true
+    field19E-bits-10-15:
+      no_yaml_comments: true
+    field19E-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field1A0:
+  bitfields:
+    field1A0-bits-0-7:
+      no_yaml_comments: true
+    field1A0-bits-10-15:
+      no_yaml_comments: true
+    field1A0-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field1A2:
+  bitfields:
+    field1A2-bits-0-7:
+      no_yaml_comments: true
+    field1A2-bits-10-15:
+      no_yaml_comments: true
+    field1A2-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field1A4:
+  bitfields:
+    field1A4-bits-0-7:
+      no_yaml_comments: true
+    field1A4-bits-10-15:
+      no_yaml_comments: true
+    field1A4-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field1A6:
+  bitfields:
+    field1A6-bits-0-7:
+      no_yaml_comments: true
+    field1A6-bits-10-15:
+      no_yaml_comments: true
+    field1A6-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field1A8:
+  bitfields:
+    field1A8-bits-0-7:
+      no_yaml_comments: true
+    field1A8-bits-10-15:
+      no_yaml_comments: true
+    field1A8-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field1AA:
+  bitfields:
+    field1AA-bits-0-7:
+      no_yaml_comments: true
+    field1AA-bits-10-15:
+      no_yaml_comments: true
+    field1AA-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field1AE:
+  bitfields:
+    field1AE-bits-0-7:
+      no_yaml_comments: true
+    field1AE-bits-10-15:
+      no_yaml_comments: true
+    field1AE-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field1B0:
+  bitfields:
+    field1B0-bits-0-7:
+      no_yaml_comments: true
+    field1B0-bits-10-15:
+      no_yaml_comments: true
+    field1B0-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field1B2:
+  bitfields:
+    field1B2-bits-0-7:
+      no_yaml_comments: true
+    field1B2-bits-10-15:
+      no_yaml_comments: true
+    field1B2-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field1B4:
+  bitfields:
+    field1B4-bits-0-7:
+      no_yaml_comments: true
+    field1B4-bits-10-15:
+      no_yaml_comments: true
+    field1B4-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field1B6:
+  bitfields:
+    field1B6-bits-0-7:
+      no_yaml_comments: true
+    field1B6-bits-10-15:
+      no_yaml_comments: true
+    field1B6-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field1B8:
+  bitfields:
+    field1B8-bits-0-7:
+      no_yaml_comments: true
+    field1B8-bits-10-15:
+      no_yaml_comments: true
+    field1B8-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field1BA:
+  bitfields:
+    field1BA-bits-0-7:
+      no_yaml_comments: true
+    field1BA-bits-10-15:
+      no_yaml_comments: true
+    field1BA-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field1BC:
+  bitfields:
+    field1BC-bits-0-7:
+      no_yaml_comments: true
+    field1BC-bits-10-15:
+      no_yaml_comments: true
+    field1BC-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true
+field1BE:
+  bitfields:
+    field1BE-bits-0-7:
+      no_yaml_comments: true
+    field1BE-bits-10-15:
+      no_yaml_comments: true
+    field1BE-bits-8-9:
+      no_yaml_comments: true
+  no_yaml_comments: true

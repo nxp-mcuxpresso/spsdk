@@ -34,7 +34,7 @@ from spsdk.image.cert_block.cert_blocks import CertBlock
 from spsdk.utils.abstract_features import FeatureBaseClass
 from spsdk.utils.config import Config
 from spsdk.utils.database import DatabaseManager, get_schema_file
-from spsdk.utils.family import FamilyRevision, get_db, update_validation_schema_family
+from spsdk.utils.family import FamilyRevision, get_db, get_families, update_validation_schema_family
 from spsdk.utils.misc import load_binary, value_to_int
 from spsdk.utils.verifier import Verifier, VerifierResult
 
@@ -314,6 +314,23 @@ class DebugCredentialCertificate(FeatureBaseClass):
         :return: True if the ELE is target HW, False otherwise.
         """
         return get_db(family).get_bool(DatabaseManager.DAT, "based_on_ele", False)
+
+    @classmethod
+    def get_supported_families(cls, include_predecessors: bool = False) -> list[FamilyRevision]:
+        """Get families supporting the debug authentication.
+
+        Families with the 'debug_mailbox_only' DAT sub-feature support just the debug mailbox
+        commands, so they are excluded.
+
+        :param include_predecessors: Whether to include predecessor families in the result.
+        :return: List of supported family revisions.
+        """
+        mailbox_only = get_families(DatabaseManager.DAT, "debug_mailbox_only")
+        return [
+            family
+            for family in super().get_supported_families(include_predecessors)
+            if family not in mailbox_only
+        ]
 
     @classmethod
     def _get_class(

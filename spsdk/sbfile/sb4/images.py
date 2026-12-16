@@ -525,10 +525,10 @@ class SecureBinary4(FeatureBaseClass):
         )
 
         data_iae_flags = ImageArrayEntryV2.create_flags(
-            image_type=ImageArrayEntryV2.get_image_types(ahab.chip_config, core_id.tag)
-            .from_label("secure_binary_4")
-            .tag,
-            core_id=core_id.tag,
+            image_type=ImageArrayEntryV2.get_image_types(ahab.chip_config, core_id).from_label(
+                "secure_binary_4"
+            ),
+            core_id=core_id,
             hash_type=cast(AHABSignHashAlgorithm, hash_type),
             is_image_descriptor=True,
         )
@@ -577,10 +577,10 @@ class SecureBinary4(FeatureBaseClass):
 
             # Create flags for reference value image
             ref_value_iae_flags = ImageArrayEntryV2.create_flags(
-                image_type=ImageArrayEntryV2.get_image_types(ahab.chip_config, core_id.tag)
-                .from_label("reference_value")
-                .tag,
-                core_id=core_id.tag,
+                image_type=ImageArrayEntryV2.get_image_types(ahab.chip_config, core_id).from_label(
+                    "reference_value"
+                ),
+                core_id=core_id,
                 hash_type=cast(
                     AHABSignHashAlgorithm, chip_config.hash_algorithms.from_label("SHA256")
                 ),

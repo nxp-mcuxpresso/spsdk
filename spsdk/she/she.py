@@ -136,7 +136,7 @@ class SHEDeriveKey:
         :param key_type: Type of key to derive, determines derivation parameters.
         :return: Derived key bytes after SHE derivation process.
         """
-        derivation_data = b"\x01" + bytes([key_type.tag]) + b"SHE\x00"
+        derivation_data = b"\x01" + bytes([key_type]) + b"SHE\x00"
         return mp_compress(key + derivation_data)
 
     @classmethod
@@ -280,9 +280,9 @@ class SHEUpdate(ConfigBaseClass):
             )
         return cls(
             new_key=new_key_bytes,
-            new_key_id=new_key.tag,
+            new_key_id=new_key,
             uid=config.get_int("uid", 0),
-            auth_key_id=auth_key.tag,
+            auth_key_id=auth_key,
             auth_key=auth_key_bytes,
             counter=config.get_int("counter", 1),
             flags=SHEUpdateFlags.load_from_config(config=config),

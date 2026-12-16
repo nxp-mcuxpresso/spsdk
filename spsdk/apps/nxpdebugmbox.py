@@ -291,7 +291,7 @@ def main(
 
 
 @main.group("cmd", cls=CommandsTreeGroup)
-@spsdk_family_option(DebugCredentialCertificate.get_supported_families())
+@spsdk_family_option(get_families(DatabaseManager.DAT))
 @click.pass_obj
 def cmd_group(pass_obj: dict, family: FamilyRevision) -> None:
     """Group of commands for working with raw Debug MailBox commands."""
@@ -608,10 +608,10 @@ def get_crp(
     try:
         with _open_debugmbox(family, debug_probe_params, debug_mailbox_params) as mail_box:
             crp_level = dm_commands.GetCRPLevel(dm=mail_box).run()[0]
-            if dm_commands.GetCRPLevel.CMD.tag in mail_box.non_standard_statuses:
-                if crp_level in mail_box.non_standard_statuses[dm_commands.GetCRPLevel.CMD.tag]:
+            if dm_commands.GetCRPLevel.CMD in mail_box.non_standard_statuses:
+                if crp_level in mail_box.non_standard_statuses[dm_commands.GetCRPLevel.CMD]:
                     click.echo(
-                        f"CRP level is: {mail_box.non_standard_statuses[dm_commands.GetCRPLevel.CMD.tag][crp_level]}."
+                        f"CRP level is: {mail_box.non_standard_statuses[dm_commands.GetCRPLevel.CMD][crp_level]}."
                     )
                 else:
                     click.echo(f"CRP level is: 0x{crp_level:08X}.")
@@ -1688,7 +1688,7 @@ def password_auth(
             # warn (best-effort) if the device is in a different state.
             try:
                 crp_level = dm_commands.GetCRPLevel(dm=mail_box).run()[0]
-                statuses = mail_box.non_standard_statuses.get(dm_commands.GetCRPLevel.CMD.tag, {})
+                statuses = mail_box.non_standard_statuses.get(dm_commands.GetCRPLevel.CMD, {})
                 level_name = statuses.get(crp_level)
                 if level_name is not None and level_name != "IN_FIELD1":
                     logger.warning(

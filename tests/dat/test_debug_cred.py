@@ -23,6 +23,7 @@ from spsdk.crypto.dilithium import IS_DILITHIUM_SUPPORTED
 from spsdk.crypto.hash import EnumHashAlgorithm
 from spsdk.crypto.keys import PrivateKeyEcc, PrivateKeyRsa
 from spsdk.crypto.signature_provider import PlainFileSP
+from spsdk.dat.dar_packet import DebugAuthenticateResponse
 from spsdk.dat.debug_credential import (
     DebugCredentialCertificate,
     DebugCredentialCertificateEcc,
@@ -384,7 +385,7 @@ def test_elev2_certificate_members_are_word_aligned(tmp_path: Path) -> None:
     assert parsed.certificate.export() == exported
 
 
-@pytest.mark.parametrize("family", ["mcxn556s", "mcxa457", "kw43l43z97"])
+@pytest.mark.parametrize("family", ["mcxn556s", "mcxa457", "kw43l43z97", "mimxrtl3450"])
 def test_elev2_cc_vu_is_preserved(data_dir: str, family: str) -> None:
     """Verify the common cc_vu field reaches the ELE v2 certificate vendor usage field."""
     with use_working_directory(data_dir):
@@ -404,7 +405,7 @@ def test_elev2_cc_vu_is_preserved(data_dir: str, family: str) -> None:
         assert parsed.cc_vu == 0x12345678
 
 
-@pytest.mark.parametrize("family", ["mcxn556s", "mcxa457", "kw43l43z97"])
+@pytest.mark.parametrize("family", ["mcxn556s", "mcxa457", "kw43l43z97", "mimxrtl3450"])
 def test_elev2_cc_vu_is_known_to_the_schema(family: str) -> None:
     """The 'cc_vu' alias must be part of the ELE v2 validation schema.
 
@@ -778,3 +779,10 @@ def test_debugcredential_rot_config_override(data_dir: str, config: str, rot_con
     dc_override.sign()
     assert dc.calculate_hash() == dc_override.calculate_hash()
     assert dc.export_rot_pub() == dc_override.export_rot_pub()
+
+
+def test_mcxa155_no_debug_authentication() -> None:
+    """MCXA155 supports the debug mailbox commands, but not the debug authentication."""
+    assert FamilyRevision("mcxa155") not in DebugCredentialCertificate.get_supported_families()
+    assert FamilyRevision("mcxa155") not in DebugAuthenticateResponse.get_supported_families()
+    assert FamilyRevision("mcxa156") in DebugCredentialCertificate.get_supported_families()

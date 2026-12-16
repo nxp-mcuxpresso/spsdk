@@ -234,7 +234,7 @@ class FwVersionAttributeHandler(HseAttributeHandler):
         """
         return pack(
             self.FORMAT,
-            self.fw_memory_config.tag,
+            self.fw_memory_config,
             self.soc_type,
             self.fw_type,
             self.major,
@@ -377,7 +377,7 @@ class CapabilitiesAttributeHandler(HseAttributeHandler):
         # Determine which algorithms are supported
         capabilities = []
         for cap in CapabilityIndex:
-            if bool(capabilities_int & (1 << cap.tag)):
+            if bool(capabilities_int & (1 << cap)):
                 capabilities.append(cap)
         return cls(capabilities)
 
@@ -394,7 +394,7 @@ class CapabilitiesAttributeHandler(HseAttributeHandler):
 
         # Set bits for each supported capability
         for cap in self.capabilities:
-            capabilities_int |= 1 << cap.tag
+            capabilities_int |= 1 << cap
 
         # Serialize as UINT64 in little-endian format
         return capabilities_int.to_bytes(8, byteorder="little")
@@ -412,7 +412,7 @@ class CapabilitiesAttributeHandler(HseAttributeHandler):
         if not self.capabilities:
             ret += "  None\n"
         else:
-            for cap in sorted(self.capabilities, key=lambda x: x.tag):
+            for cap in sorted(self.capabilities):
                 ret += f"  - {cap.label}: {cap.description}\n"
 
         return ret
@@ -430,7 +430,7 @@ class CapabilitiesAttributeHandler(HseAttributeHandler):
             return "Capabilities([])"
 
         # Sort capabilities by tag for consistent output
-        sorted_caps = sorted(self.capabilities, key=lambda x: x.tag)
+        sorted_caps = sorted(self.capabilities)
 
         # Format each capability as its label
         cap_labels = [cap.label for cap in sorted_caps]
@@ -702,7 +702,7 @@ class EnablePublishKeyStoreRamToFlashAttributeHandler(HseAttributeHandler):
 
         :return: Serialized attribute value as bytes.
         """
-        return pack(self.FORMAT, self.config_value.tag)
+        return pack(self.FORMAT, self.config_value)
 
     def __str__(self) -> str:
         """Format the attribute value for display.
@@ -806,7 +806,7 @@ class SecureLifecycleAttributeHandler(HseAttributeHandler):
 
         :return: Serialized lifecycle value as bytes.
         """
-        return pack(self.FORMAT, self.lifecycle.tag)
+        return pack(self.FORMAT, self.lifecycle)
 
     def __str__(self) -> str:
         """Format the secure lifecycle for display.
@@ -817,7 +817,7 @@ class SecureLifecycleAttributeHandler(HseAttributeHandler):
         :return: Formatted string representation of the lifecycle state.
         """
         ret = "HSE Secure Lifecycle:\n"
-        ret += f"  State: {self.lifecycle.label} (0x{self.lifecycle.tag:02X})\n"
+        ret += f"  State: {self.lifecycle.label} (0x{self.lifecycle:02X})\n"
         ret += f"  Description: {self.lifecycle.description}\n"
         ret += "\nWarnings:\n"
         ret += "  - Lifecycle can only be advanced in forward direction\n"
@@ -1052,7 +1052,7 @@ class DebugAuthModeAttributeHandler(HseAttributeHandler):
 
         :return: Serialized mode value as bytes.
         """
-        return pack(self.FORMAT, self.mode.tag)
+        return pack(self.FORMAT, self.mode)
 
     def __str__(self) -> str:
         """Format the debug authentication mode for display.
@@ -1063,7 +1063,7 @@ class DebugAuthModeAttributeHandler(HseAttributeHandler):
         :return: Formatted string representation of the mode.
         """
         ret = "HSE Debug Authentication Mode:\n"
-        ret += f"  Mode: {self.mode.label} (0x{self.mode.tag:02X})\n"
+        ret += f"  Mode: {self.mode.label} (0x{self.mode:02X})\n"
         ret += f"  Description: {self.mode.description}\n"
         ret += "\nAttribute Properties:\n"
         ret += "  - One-Time Programmable (OTP) - can only be written once\n"
@@ -1166,7 +1166,7 @@ class CoreResetReleaseAttributeHandler(HseAttributeHandler):
 
         :return: Serialized strategy value as bytes.
         """
-        return pack(self.FORMAT, self.strategy.tag)
+        return pack(self.FORMAT, self.strategy)
 
     def __str__(self) -> str:
         """Format the core reset release strategy for display.
@@ -1174,7 +1174,7 @@ class CoreResetReleaseAttributeHandler(HseAttributeHandler):
         :return: Formatted string representation of the strategy.
         """
         ret = "HSE Core Reset Release Strategy:\n"
-        ret += f"  Strategy: {self.strategy.label} (0x{self.strategy.tag:08X})\n"
+        ret += f"  Strategy: {self.strategy.label} (0x{self.strategy:08X})\n"
         ret += f"  Description: {self.strategy.description}\n"
         return ret
 

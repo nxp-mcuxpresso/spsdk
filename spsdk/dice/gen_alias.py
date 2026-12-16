@@ -266,15 +266,13 @@ def generate_fmc(config: Config) -> None:
         write_file(descriptor, config.get_output_file_name("descriptor_output"), mode="wb")
 
     template_tag = (
-        PayloadType.DICE_FCM_ECDSA_CERT_TEMPLATE.tag
+        PayloadType.DICE_FCM_ECDSA_CERT_TEMPLATE
         if mode == "ecdsa"
-        else PayloadType.DICE_FCM_MLDSA_CERT_TEMPLATE.tag
+        else PayloadType.DICE_FCM_MLDSA_CERT_TEMPLATE
     )
 
     cont = TPDataContainer()
-    cont.add_entry(
-        DataEntry(payload=descriptor, payload_type=PayloadType.DICE_FCM_CERT_DESCRIPTOR.tag)
-    )
+    cont.add_entry(DataEntry(payload=descriptor, payload_type=PayloadType.DICE_FCM_CERT_DESCRIPTOR))
     cont.add_entry(
         DataEntry(payload=cert_data, payload_type=template_tag),
     )
@@ -307,14 +305,14 @@ def make_container(config: Config) -> None:
     descriptor_data = load_binary(descriptor)
 
     template_tag = (
-        PayloadType.DICE_FCM_ECDSA_CERT_TEMPLATE.tag
+        PayloadType.DICE_FCM_ECDSA_CERT_TEMPLATE
         if mode == "ecdsa"
-        else PayloadType.DICE_FCM_MLDSA_CERT_TEMPLATE.tag
+        else PayloadType.DICE_FCM_MLDSA_CERT_TEMPLATE
     )
     container_path = config.get_output_file_name("container_output")
     container = TPDataContainer()
     container.add_entry(
-        DataEntry(payload=descriptor_data, payload_type=PayloadType.DICE_FCM_CERT_DESCRIPTOR.tag)
+        DataEntry(payload=descriptor_data, payload_type=PayloadType.DICE_FCM_CERT_DESCRIPTOR)
     )
     container.add_entry(
         DataEntry(payload=template_data, payload_type=template_tag),

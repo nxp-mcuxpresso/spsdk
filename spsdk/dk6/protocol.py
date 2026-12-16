@@ -101,7 +101,7 @@ class DK6Protocol:
         """
         data = struct.pack(
             f"<B{len(key)}B",
-            mode.tag,
+            mode,
             *key,
         )
         packet = CmdPacket(data)
@@ -134,7 +134,6 @@ class DK6Protocol:
         :param memory_id: Memory identifier to query information for.
         :return: Memory information response containing size, length and other properties.
         """
-        memory_id = memory_id if isinstance(memory_id, int) else memory_id.tag
         data = struct.pack(
             "<B",
             memory_id,
@@ -162,8 +161,8 @@ class DK6Protocol:
         """
         data = struct.pack(
             "<BB",
-            memory_id.tag,
-            access.tag,
+            memory_id,
+            access,
         )
         packet = CmdPacket(data)
         self.uart.write(CommandTag.MEM_OPEN, packet)

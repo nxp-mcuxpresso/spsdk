@@ -192,7 +192,7 @@ class SecureInstallerEraser:
         )
         probe_data, probe_status = self._read_memory(self.si_probe_address, self.SI_PROBE_LENGTH)
 
-        if probe_data is None and probe_status == StatusCode.MEMORY_RANGE_INVALID.tag:
+        if probe_data is None and probe_status == StatusCode.MEMORY_RANGE_INVALID:
             logger.info("SI status: present but corrupted (memory range invalid on probe)")
             return SIStatus.PRESENT_CORRUPTED, False
 
@@ -226,7 +226,7 @@ class SecureInstallerEraser:
         props = parse_property_value(PropertyTag.AVAILABLE_COMMANDS, raw_values)
         if not isinstance(props, AvailableCommandsValue):
             return False
-        return CommandTag.RECEIVE_SB_FILE.tag in props
+        return CommandTag.RECEIVE_SB_FILE in props
 
     def _read_memory(self, address: int, length: int) -> tuple[bytes | None, int]:
         """Read memory and return both data and status code.
@@ -548,14 +548,14 @@ class SecureInstallerEraser:
         try:
             if self.mboot.write_memory(target_address, magic_bytes):
                 return True
-            if self.mboot.status_code == StatusCode.MEMORY_CUMULATIVE_WRITE.tag:
+            if self.mboot.status_code == StatusCode.MEMORY_CUMULATIVE_WRITE:
                 return False
             raise SPSDKError(
                 f"Failed to write DELETE_INSTALLER_MAGIC to device. "
                 f"Error: {self.mboot.status_string}"
             )
         except McuBootCommandError as exc:
-            if exc.error_value == StatusCode.MEMORY_CUMULATIVE_WRITE.tag:
+            if exc.error_value == StatusCode.MEMORY_CUMULATIVE_WRITE:
                 return False
             raise
 

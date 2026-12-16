@@ -206,7 +206,7 @@ key_info:
                   USER_CURVE2,
                   USER_CURVE3,
                 ]
-              template_value: SEC_SECP256R1
+              template_value: SECP256R1
 
         - type: object
           title: RSA Key Specific Data

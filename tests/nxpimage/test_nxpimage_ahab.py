@@ -19,6 +19,7 @@ import logging
 import os
 import shutil
 import tempfile
+from typing import Optional
 
 import pytest
 import yaml
@@ -783,6 +784,58 @@ def test_nxpimage_signed_message_export(
 
 
 @pytest.mark.parametrize(
+    "config_file,expected_error",
+    [
+        ("sm_return_lc.yaml", "Missing field(s): uuid"),
+        ("sm_key_reprovisioning.yaml", None),
+    ],
+)
+def test_nxpimage_signed_message_export_without_uuid(
+    cli_runner: CliRunner,
+    tmpdir: str,
+    data_dir: str,
+    config_file: str,
+    expected_error: Optional[str],
+) -> None:
+    """Test that signed message export requires the UUID only for lifecycle messages.
+
+    Verifies that the schema validation rejects a RETURN_LIFECYCLE_UPDATE_REQ signed message
+    configuration without the message UUID (no output binary is generated), while other
+    commands are exported successfully without the UUID.
+
+    :param cli_runner: CLI runner instance to invoke commands.
+    :param tmpdir: Temporary directory for test outputs.
+    :param data_dir: Directory with test data.
+    :param config_file: Configuration file name.
+    :param expected_error: Expected error message, None if the export must succeed.
+    """
+    ref_config = f"{data_dir}/ahab/signed_msg/{config_file}"
+    config = dict(yaml.safe_load(load_text(ref_config)))
+    del config["message"]["uuid"]
+    # Make the relative paths absolute, as the modified config is stored in the temp directory
+    if "signer" in config:
+        config["signer"] = os.path.abspath(os.path.join(data_dir, config["signer"]))
+    if "srk_array" in config.get("srk_table", {}):
+        config["srk_table"]["srk_array"] = [
+            os.path.abspath(os.path.join(data_dir, key)) for key in config["srk_table"]["srk_array"]
+        ]
+    new_binary = os.path.join(tmpdir, "signed_msg_no_id.bin")
+    config["output"] = new_binary
+    new_config = os.path.join(tmpdir, f"no_id_{config_file}")
+    write_file(yaml.safe_dump(config, sort_keys=False), new_config)
+
+    cmd = f"signed-msg export -c {new_config}"
+    if expected_error:
+        result = cli_runner.invoke(nxpimage.main, cmd.split(), expected_code=-1)
+        assert expected_error in str(result.exception)
+        assert not os.path.isfile(new_binary)
+    else:
+        result = cli_runner.invoke(nxpimage.main, cmd.split(), expected_code=0)
+        assert os.path.isfile(new_binary)
+        assert "Success" in result.output
+
+
+@pytest.mark.parametrize(
     "config_file",
     [
         ("key_exchange.yaml"),
@@ -1532,7 +1585,7 @@ def test_nxpimage_ahab_sign(
                     and container.signature_block.blob
                 ):
                     container.signature_block.blob.dek = load_hex_string(
-                        dek, container.signature_block.blob._size // 8
+                        dek, container.signature_block.blob.size // 8
                     )
                     container.decrypt_data()
 

@@ -440,12 +440,23 @@ DUAL_BOOT_KEYBLOBS = [
             "0x8401000-0x84043ff is not within key blob: 0x8001000-0x8004fff. "
             "Ignore this if flash remap feature is used.",
         ),
+        (
+            # Not initialized keyblob (ADE and VLD flags not set) - SPSDK-7355
+            2,
+            0x08201000,
+            "Encrypt command (keyblob_id=2, file=image.bin): Key blob 2 is not enabled, "
+            "the ADE and VLD flags (bits 0x3) are not set in the end address 0x3fc. "
+            "The image at 0x8201000 is NOT encrypted.",
+        ),
     ],
 )
 def test_encrypt_keyblob_range_warning(
     caplog: pytest.LogCaptureFixture, keyblob_id: int, address: int, expected_warning: str | None
 ) -> None:
-    """Test the warning for an encrypt command image not within its keyblob (SPSDK-7292).
+    """Test the warnings for an encrypt command (SPSDK-7292, SPSDK-7355).
+
+    Warning is expected when the image is not within its keyblob or when the keyblob
+    is not enabled (ADE and VLD flags not set) and therefore the image is not encrypted.
 
     :param caplog: Pytest fixture for capturing log messages.
     :param keyblob_id: Keyblob ID used by the encrypt command.

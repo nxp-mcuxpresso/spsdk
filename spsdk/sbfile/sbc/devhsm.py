@@ -259,7 +259,7 @@ class DevHsmSBc(DevHsm):
         if not self.mboot.write_memory(self.get_devbuff_base_address(4), key_data):
             raise SPSDKError("Cannot write into device.")
         oem_hsm_store_key_resp = self.mboot.tp_hsm_store_key(
-            key_type=TrustProvOperation.HSM_ENC_BLOCK.tag,
+            key_type=TrustProvOperation.HSM_ENC_BLOCK,
             key_property=0,
             key_input_addr=self.get_devbuff_base_address(4),
             key_input_size=len(key_data),
@@ -481,7 +481,7 @@ class DevHsmSBc(DevHsm):
         :return: Key.
         """
         hsm_gen_key_res = self.mboot.tp_hsm_gen_key(
-            key_type=key_type.tag,
+            key_type=key_type,
             reserved=0,
             key_blob_output_addr=address,
             key_blob_output_size=self.key_size,

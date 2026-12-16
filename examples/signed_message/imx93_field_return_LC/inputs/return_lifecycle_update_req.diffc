@@ -7,5 +7,5 @@ custom_command: "%! nxpimage signed-msg get-template -f mx93 -o workspace/return
 comments:
   signer: "Add private key or signer"
   srk_array: "Add your SRK public keys"
-  uuid: "UUID can be optionally specified"
+  uuid: "UUID must be specified"
   RETURN_LIFECYCLE_UPDATE_REQ: "Specify number 16 to indicate FIELD OEM RETURN request"

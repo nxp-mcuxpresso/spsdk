@@ -7,13 +7,85 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Breaking changes between major versions are described in the
 [migration guide](https://spsdk.readthedocs.io/en/latest/migration_guide.html).
 
-## [3.14.1] - 2026-12-03
+## [3.15.0] - 2026-12-16
+
+### Added
+
+- add the B1 silicon revision of i.MX 95 (mimx9596 and its aliases), sharing the B0 configuration
+- add the B2 silicon revision of i.MX 95 (mimx9596 and its aliases), sharing the B0 configuration
+- documentation: the [migration guide](https://spsdk.readthedocs.io/en/latest/migration_guide.html) describes the debug probe changes of SPSDK 3.13.0: `spsdk-pyocd` is no longer installed with SPSDK, debug probe plugins importing `DebugProbeCoreSightOnly` from `spsdk.debuggers.debug_probe` can't be loaded, the minimal compatible versions of the NXP debug probe plugins and the commands to install or update them
+
+### Changed
+
+- `SpsdkEnum` members are integer subclasses, so existing integer consumers accept
+  them directly without `.tag` or per-call conversions. Numeric formatting,
+  arithmetic, bitwise operations, JSON, binary packing and hashing use the tag.
+  Zero-valued members are false and their string representation is numeric.
+  Labels, descriptions and distinct members sharing a tag remain available.
+- Remove redundant `.tag` extraction from numeric enum consumers throughout the
+  SDK, including protocol commands, binary image exports and bitfield operations.
+  Protocol tag fields, authentication tags and enum metadata access are unchanged.
+- [nxpimage](https://spsdk.readthedocs.io/en/latest/apps/nxpimage.html):
+  - AHAB containers of i.MX 95 (B0 and newer revisions), i.MX 943 and i.MX 952 (and their aliases) accept up to 16 images per container (previously limited to 8); i.MX 95 A0/A1 and the other AHAB devices keep the limit of 8 images
+- SDPS USB transport auto-resolves HID versus OCP backends for database-marked devices; OCP communication now uses the ROM-defined EP0 control-transfer path (indirect control/data commands) instead of HID-style bulk framing
+- [sdpshost](https://spsdk.readthedocs.io/en/latest/apps/sdpshost.html): i.MX943 database entry (A1 pilot enablement) now advertises both HID and OCP USB transports for SDPS auto-detection
+- [nxpdevscan](https://spsdk.readthedocs.io/en/latest/apps/nxpdevscan.html):
+  - OCP devices are detected by USB recovery interface signature (class/subclass/protocol `0xEF/0x08/0x01`) and reported with transport type `ocp`
+  - mcxn556s: AHAB hash algorithms limited to SHA384/SHA512 (hybrid ECDSA P-384 + ML-DSA-87)
+  - The template for `nxpimage signed-msg` with messages `keystore_reprovisioning_enable_req` and `key_exchange_req` now has the `flags` set to `1` by default, as those messages should be sent through the SAB API.
+  - For `nxpimage signed-msg` with message `key_exchange_req`, the `input_user_fixed_info_digest` key has been removed, and replaced with a `input_user_fixed_info` that should be given as plain bytes. This is because the plain bytes need to be used for the key derivation. SPSDK will compute the SHA256 digest and add it to the signed message.
+- documentation: the i.MX 95 signed AHAB image example (`examples/ahab/imx95/imx95_signed_ahab_uboot.ipynb`) describes writing both the SRKH and PQC_SRKH fuses and has a new section that shows how to enforce all signatures (hybrid boot) or the post-quantum signature only (PQC boot) with the [nxpele](https://spsdk.readthedocs.io/en/latest/apps/nxpele.html) `forward-boot-crypto` command and the signed messages created by `nxpimage signed-msg`
 
 ### Fixed
 
-- [nxpuuu](https://spsdk.readthedocs.io/en/latest/apps/nxpuuu.html):
+- [sdpshost](https://spsdk.readthedocs.io/en/latest/apps/sdpshost.html):
+  - OCP SDPS transfer now activates the uploaded recovery image by default after the FIFO download (`RECOVERY_CTRL`), matching ROM `ocp.py` behavior; before, the image could be left only in `RECOVERY_MODE` without activation
+  - i.MX943 OCP SDPS protocol parameters now keep `activate_after_write: True` in the device database, so family defaults no longer override activation-off behavior during `write-file`
+  - OCP wait-state polling tolerates transient `DEVICE_STATUS` protocol error `0x02` in `RECOVERY_PENDING` wait loops (host/backend dependent), so uploads are no longer aborted before activation while the ROM still reports in-progress recovery
+  - i.MX943 OCP transfer increases FIFO readiness polling budget (`status_poll_count=1000`, ~10 s with default poll interval) to avoid false timeout when ROM keeps `INDIRECT_FIFO_STATUS` full while processing buffered data
+  - OCP FIFO transfer adapts payload chunk size dynamically to runtime `INDIRECT_FIFO_STATUS` (available FIFO space from write/read indices and max transfer words) instead of keeping a fixed size for the whole transfer
+  - OCP control-IN reads use the descriptor-advertised maximum read transfer size (`wMaxRdTransferSize`) and validate protocol payload structure separately (for example `PROT_CAP` minimum 15 bytes); on host/backend `Errno 22` limitation, SPSDK retries with command-minimum request length for compatibility
+  - OCP `DEVICE_STATUS` now validates the full mandatory structure (minimum 7 bytes plus declared vendor-status payload) and polling loops perform periodic runtime checks of `DEVICE_STATUS`/`RECOVERY_STATUS`, including fatal-state detection and richer timeout snapshots
+- [nxpimage](https://spsdk.readthedocs.io/en/latest/apps/nxpimage.html):
+  - AHAB V2 parsing validates the full header before switching container formats, so payload or signature bytes matching a container tag do not cause spurious parsing failures
+  - fix the AHAB blob container length: `AhabBlob` now derives its length from the actual DEK keyblob, so the length in the container header and in the enclosing signature block header always matches the exported data
+  - `signed-msg` keystore reprovisioning (`KEYSTORE_REPROVISIONING_ENABLE_REQ`) now exposes `flags` and `target` fields in configuration templates and command parsing/export, so V2X SHE and HSM key store variants can be selected explicitly
+  - `sb21 export` warns when an `encrypt` command references an OTFAD key blob that is not enabled (ADE and VLD flags not set in the `end` address, e.g. an uninitialized key blob); the image is written unencrypted, previously without any notice
+  - sparse image random-access chunk lookup now uses Python's `bisect_right()` and preserves chunk-boundary behavior, including skipping zero-length CRC chunks
+  - signed XIP MBI and SB4.0 of mimxrtl3450 accept the `sha256` image hash type (`image_hash_type`) for P-256 SRK keys; the device hashes the image with SHA-256 for P-256 keys and with SHA-384 for P-384 and hybrid keys. The AHAB image hash type validation allowed `sha384` only, so `mbi export` failed with `Hash algorithm 0 is not supported by mimxrtl3450`. The signed MBI and SB4.0 templates of mimxrtl3450 list the `image_hash_type` option (`sha384` by default); other image hash types are rejected
+  - XSPI NOR FCB (memory type `flexspi_nor`) of mimx943 and mimx95294 uses the 768 B layout (version `0x56010100`) with the XSPI lookup table (16 sequences of 10 instructions) and the XOR checksum at offset `0x2FC`, as expected by the ROM and generated by imx-mkimage; before, the 512 B i.MX95 FlexSPI layout with CRC32 was used
+- [nxpdebugmbox](https://spsdk.readthedocs.io/en/latest/apps/nxpdebugmbox.html):
+  - [nxpuuu](https://spsdk.readthedocs.io/en/latest/apps/nxpuuu.html):
   - `write` without `-b` on mimx95294 now uses the ROM-stage SPL script, so the transfer no longer fails with `Timeout: Wait for next USB Device` after a successful SDPS download
   - script arguments containing spaces are quoted during placeholder substitution, so `write` works when image paths include spaces (for example upgraded SEC 26.12 i.MX95x workspaces under paths like `...\abc abc\workspace`)
+  - [nxpdebugmbox](https://spsdk.readthedocs.io/en/latest/apps/nxpdebugmbox.html):
+  - `mem-tool read-memory`, `mem-tool write-memory`, `mem-tool test-connection` and the `tool halt`, `tool resume` and `tool execute` commands work on ADIv6 (CoreSight SoC-600) devices such as mimxrtl3450; the MEM-AP registers (CSW, TAR, DRW) were accessed at the ADIv5 offsets instead of the APv2 register bank at offset `0xD00` of the access port, so `read-memory` failed with `CoreSight register read failed ... Address: 0x0000200C` and `write-memory` and `tool halt` reported success without any effect. The debug mailbox AP registers are translated in the same way, so the ADIv6 debug mailbox AP can be given by its access port base address as well
+  - `mem-tool write-memory` and `tool execute` report an error when the target rejects a memory write (sticky error flag in the debug port) instead of reporting success
+  - `famode-image export` stores the temporary `famode_data.bin` in a private temporary directory, which is removed after the export, instead of the user runtime directory, which is not available on Linux systems without `XDG_RUNTIME_DIR` set (e.g. headless CI agents); parallel exports (for example OEM and NXP signed requests) no longer overwrite the data of each other
+  - `dat auth` on mimxrtl3450 works without a preceding `cmd start` and the `--no-reset` option. After the debug mailbox reset, the device needs about 3 seconds (A0) to answer `DBG_AUTH_START`, so SPSDK now waits 3 seconds before it reads the answer. Before, the read came too early, the debug probe aborted it, the answer was lost and `dat auth` failed with `The Debug Mailbox read operation ends on timeout`
+  - debug authentication of mimxrtl3450 follows the ROM: the SoC class `0x52540113` is used, the debug credential supports the credential beacon (`cc_beacon`) and the vendor usage (`cc_vendor_usage` instead of `fuse_version`), the DAT configuration supports the authentication beacon (`beacon`), and the RoT hash in the DAC is verified; before, the SOCC was 0 and `dat auth` failed with `Different DAC and DC SOCC`
+  - mcxa155 is no longer offered for the debug authentication, which the device does not support: the `dat` commands and `tool get-uuid` don't accept it and it is excluded from the families supported by `DebugCredentialCertificate` and `DebugAuthenticateResponse`. The debug mailbox commands (`cmd` group) remain available
+- [nxpdice](https://spsdk.readthedocs.io/en/latest/apps/nxpdice.html):
+  - `verify-pg-response`, `verify-csr` and `make-idevid-cert` (with `--product-puk`) verify both signatures of hybrid (ECDSA P-384 + ML-DSA-87) records, i.e. the NXP device certificate, the Prove Genuinity response and the DICE CSR; before, only the first signature was checked, so a record with an invalid ML-DSA signature passed the verification
+  - when the number of public keys doesn't match the number of signatures, `verify-pg-response`, `verify-csr` and `make-idevid-cert` show both numbers and the signature types, e.g. `Number of keys (1) does not match number of signatures (2: ECDSA, ML-DSA-87)` for a hybrid response verified with one product key; the NXP device certificate of a hybrid response needs both the ECDSA and the ML-DSA product key. Before, the error didn't say how many keys were needed
+  - `get-pg-response` on mcxa457 gives the device a 0x4000-byte response buffer, which fits both the ECDSA response (488 bytes) and the hybrid response (12360 bytes); the 0x1000-byte buffer used before was too small for the hybrid response. On all devices, `get-pg-response` fails when the response doesn't fit into the buffer instead of reading it beyond the end of the buffer
+  - `get-pg-response` on mcxn556s gives the device a 0x4000-byte response buffer, which fits both the ECDSA response (488 bytes) and the hybrid response (12360 bytes); with the 0x1000-byte buffer used before, the hybrid response was rejected with `Prove Genuinity response (0x3048 bytes) doesn't fit into the response buffer (0x1000 bytes) of mcxn556s`
+  - `get-pg-response` supports mimxrtl3450 in the ECDSA and the hybrid mode; the challenge and the response use a 16 KB buffer at `0x2001_8000`, after the RAM reserved by the ROM, which fits the hybrid response of about 12 KB; before, the `-f/--family` option rejected mimxrtl3450
+  - `make-idevid-cert` accepts an ML-DSA CA private key in the legacy expanded-secret format without the public key; before, it failed with `ML-DSA key doesn't have public portion`. The CA and device key types are no longer printed to the console, they are logged on the debug level. When the CA key type matches none of the device keys, the error message shows only the type of the CA private key (e.g. `ECC secp384r1 Private Key`); before, it contained the private key value
+  - `register-ca-puk` works on the devices with a 64-byte RKTH (kw43l43z97, mcxa457, mcxn556s and their aliases): `--rkth` is checked only against the RKTH lengths of the device family, so these devices accept 64 or 48 bytes, and a 64-byte RKTH is truncated to its first 48 bytes before it is written to the device. Before, `--rkth` had to be 32 bytes long, which is not a valid RKTH length of these devices (`Invalid RKTH length. Expected either 64 or 48 bytes.`), so the command failed for every RKTH value
+- [nxpdevhsm](https://spsdk.readthedocs.io/en/latest/apps/nxpdevhsm.html):
+  - `generate` works on mimxrtl3450: the CUST_MK_SK is wrapped into a 40-byte (`0x28`) key blob, the size produced by the device, and this key blob is added to the SB4 file; before, a 48-byte key blob was requested, the device rejected the request and `generate` failed with `HSM Store Key command has invalid results`. Plain user keys of `loadKeyBlob` commands (`plainInput`) are wrapped in the same way (the key blob is 8 bytes longer than the key)
+- [shadowregs](https://spsdk.readthedocs.io/en/latest/apps/shadowregs.html):
+  - `fuses-script` no longer emits a `DeprecationWarning`; it uses `create_fuse_script()` instead of the deprecated `create_fuse_blhost_script()`
+- documentation: the i.MX95 signed AHAB with U-Boot notebook (`examples/ahab/imx95/imx95_signed_ahab_uboot.ipynb`) now uses an explicit `--port` in the `nxpele ... uboot_serial get-info` command, aligned with the encrypted variant, to avoid failing example-driven checks
+- the text output no longer depends on the Python version: ECC key descriptions, certificate block verification records and EL2GO error messages show the plain value of the curve, cleanup method, provisioning method or TLV tag (e.g. `secp256r1`, `0x40`) instead of the enum member name (e.g. `EccCurve.SECP256R1`) printed on Python 3.11 and newer
+- documentation: the debug probe plugin template (`examples/plugins/templates/cookiecutter-spsdk-debug-probe-plugin.zip`) generates a plugin that works with SPSDK 3.13.0 and newer; the generated plugin could not be loaded (`DebugProbeCoreSightOnly` imported from `spsdk.debuggers.debug_probe`), could not be instantiated (missing `connect` method) and crashed `nxpdebugmbox` when its example probe was listed (numeric hardware ID). The generated plugin requires SPSDK 3.11.0 or newer
+- documentation: the Jupyter examples using the `pyocd` or `jlink` debug probe interface list the plugin to install in their prerequisites (`pip install spsdk-pyocd` or `pip install spsdk[jlink]`); `pip install spsdk[examples]` installs neither of them, so these examples failed with `Defined interface(...) is not in available interfaces`. The plugins README and the migration guide no longer describe PyOCD as part of the base installation, the nxpdebugmbox user guide notes that its `-i pyocd` examples require `spsdk-pyocd`, and the debuggers API guide states the inherited `ARCHITECTURE` value of ARM debug probes as `arm-cortex` instead of `arm_cortex`
+
+### Security
+
+- the PyPI release workflow uses `pypa/gh-action-pypi-publish` 1.14.3 (previously 1.13.0), which includes the fix for [GHSA-5xjx-3w67-w9x9](https://github.com/pypa/gh-action-pypi-publish/security/advisories/GHSA-5xjx-3w67-w9x9) and hash-checked dependencies in the action runtime
+- documentation: `docs/requirements.txt` requires Pillow 13.0.0 or newer, which fixes the EPS code execution flaw CVE-2026-112900. Pillow 13 does not support Python 3.10, so documentation builds on Python 3.10 use Pillow 12.3.0 or newer, which is still affected. Pillow is only used to build the documentation and is not an SPSDK runtime dependency
 
 ## [3.14.0] - 2026-11-27
 
@@ -32,9 +104,11 @@ Breaking changes between major versions are described in the
   - add `--ca-key`, `--ca-cert` and `--ca-password` options to `pki-tree ahab` and `pki-tree hab` to build the PKI tree on top of an existing root CA instead of generating a new one; the key is checked to match the CA certificate and a copy of the CA is stored in the tree, so it can be extended later
 - documentation: the list of supported devices is split into groups by product line (e.g. MCX Series, i.MX RT Crossover MCUs), each group on its own page, with an overview of all groups and their devices
 - documentation: the [nxpele](https://spsdk.readthedocs.io/en/latest/apps/nxpele.html) user guide describes the U-Boot requirements of the `uboot_serial` and `uboot_fastboot` modes: the NXP U-Boot release that contains the `ele_message` command by default, the configuration needed for older releases, loading U-Boot to RAM for nxpele and the `Unknown command 'ele_message'` error
+- documentation: add the MCXC151 password-protected mass erase Jupyter notebook example (`examples/dat/mcxc151/mcxc151_erase_with_password.ipynb`); it programs the CMPA `ERASE_PASSWORD`, moves the device to the IN_FIELD1 lifecycle, erases the flash with `nxpdebugmbox cmd erase --password` and checks that the device is back in the DEVELOP lifecycle
 - documentation: add the FRDM-MCXN236 secure boot Jupyter notebook example (`examples/mbi/mcxn236_secure_boot`); it enables secure boot with a signed image and the CMPA, contains a checklist to go through before the CMPA is written, explains why an unsigned image loaded from an IDE does not start, and describes how to recover the device, from writing a signed image or resetting the CMPA to Mass Erase
 - `spsdk utils families` lists the families grouped by product line, in the same way as the `get-families` command of other tools
 - [nxpimage](https://spsdk.readthedocs.io/en/latest/apps/nxpimage.html):
+  - AHAB image `hash_type` supports SHA3 and SHAKE hash types for container version 2 devices; the image hash type is validated against the image hash types supported by the device and container version
   - `bootable-image export` accepts OTFAD, IEE and IPED YAML/JSON configurations in `keyblob`, builds the decryption table and encrypts the assembled application segments using the configured address ranges; binary keyblobs retain the existing assembly-only behavior
   - add FCB presets of standard memories for mimx9596 (Micron MT35X Octal DDR at 200 MHz and 133 MHz, Winbond W25Q512NW single pad at 133 MHz); the FCB configuration accepts a `preset` with optional `fcb_settings` applied on top of it, and `bootable-image fcb get-templates --presets` creates the configuration files filled by the presets
   - add XSPI NAND FCB support for RT266x (`bootable-image fcb` with memory type `xspi_nand`); the NAND FCB embeds the Serial NAND configuration block and its CRC32 checksum is calculated on export and verified on parse
@@ -55,6 +129,10 @@ Breaking changes between major versions are described in the
 - [nxpuuu](https://spsdk.readthedocs.io/en/latest/apps/nxpuuu.html):
   - `write` without `-b` now loads a bootloader image using the `spl` script, so both SPL and U-Boot are loaded; previously the download finished after the ROM stage. On i.MX 8ULP, 91 and 93, whose SPL loads U-Boot from the ROM download stream, the `spl` script finishes after the ROM stage. UUU scripts, directories and ZIP/SDCARD archives are still passed to the UUU auto-detection
 
+### Changed
+
+- documentation: the MCXE247 SHE secure boot Jupyter notebook (`examples/she/mcxe247`) loads and starts the flashloader in RAM with [nxpdebugmbox](https://spsdk.readthedocs.io/en/latest/apps/nxpdebugmbox.html) `tool execute` over the SPSDK debug probe instead of the external LinkServer tool; the debug probe is selected by the `DEBUG_PROBE` variable
+
 ### Fixed
 
 - [nxpimage](https://spsdk.readthedocs.io/en/latest/apps/nxpimage.html):
@@ -67,9 +145,10 @@ Breaking changes between major versions are described in the
   - for XIP images, an IVT total length bigger than the available data is now reported as a warning instead of an error, because the declared length is only the area reserved by the linker and the missing padding is never executed; for load-to-RAM images it stays an error, as the length drives how many bytes the boot ROM copies into RAM
   - fix AHAB double authentication images rejected by ELE on i.MX943 and i.MX95 with `DOUBLE_AUTH_EN` fused: the ELE and V2X container images had load address 0; they now get separate load addresses (MCU TCM for ELE, DDR for V2X), which can be overridden by the hidden `ele_load_address` and `v2x_load_address` options, and the V2X container is placed after the OEI DDR image
   - fix `ahab sign` leaving the OEM container of a double authentication image unsigned on i.MX943 and i.MX95: the embedded V2X container image caused the container to be treated as a V2X container, which `ahab sign` skips; only containers with the V2X firmware are skipped now
-  - fix `ahab sign` (and every other command that parses and exports an AHAB image again) zeroing the data stored in the gaps between the images, e.g. the content prefilled by `gap_after_image_file`: the parsed AHAB image now keeps the content of the gap behind each image, so the exported image is identical to the parsed one; `ahab parse` also stores the gaps in the generated configuration (`gap_after_image` and `gap_after_image_file`)
+  - fix `ahab sign` (and every other command that parses and exports an AHAB image again) zeroing the data stored in the gaps between the images, e.g. the content prefilled by `gap_after_image_file`: the parsed AHAB image now keeps the content of the gap behind each image, so the exported image is identical to the parsed one
   - fix `ahab sign` of i.MX943 and i.MX95 FlexSPI NOR images built by imx-mkimage, which did not boot in OEM closed lifecycle: the parsed bootable image kept only the 512 bytes of the FCB, so the rest of the FCB area up to the container set (the FlexSPI NOR extension and padding, authenticated against the FCB copy in the AHAB container) and the unused key blob area were replaced by the image pattern; the data stored between the bootable image segments is now kept, so the exported image is identical to the parsed one
   - fix `ahab sign` and other commands that parse a bootable image without the memory type silently using the first matching memory type, e.g. Serial downloader for i.MX943 FlexSPI NOR images, which dropped the FCB and the secondary container set; the memory type proven by a segment with a unique identifier (e.g. FCB) and describing the largest part of the input is used now, and `ahab sign` warns when part of the input image is dropped
+  - fix `ahab sign` (and every other command that parses and exports an AHAB image again) zeroing the data stored in the gaps between the images, e.g. the content prefilled by `gap_after_image_file`: the parsed AHAB image now keeps the content of the gap behind each image, so the exported image is identical to the parsed one; `ahab parse` also stores the gaps in the generated configuration (`gap_after_image` and `gap_after_image_file`)
 - [nxpele](https://spsdk.readthedocs.io/en/latest/apps/nxpele.html):
   - `get-events` now prints the raw hex value next to each decoded event field and classifies every event as a failure, a warning (successful request with an indication) or a success; unknown values are reported as e.g. `0xEE - Unknown command` instead of a "non-existing tag" message, and the misleading "No authentication failure" description of indication 0xEE now states that the container was not authenticated (accepted in open lifecycle only)
   - add missing EdgeLock Enclave command IDs to the event decoding
@@ -1758,7 +1837,6 @@ Next version of spsdk (2.0) will introduce breaking changes:
 - [sdphost](https://spsdk.readthedocs.io/en/latest/apps/sdphost.html): CLI utility for communication with ROM on a target
 - [pfr](https://spsdk.readthedocs.io/en/latest/apps/pfr.html): CLI utility for generating and parsing Protected Flash Regions - CMPA and CFPA regions
 
-[3.14.1]: https://github.com/nxp-mcuxpresso/spsdk/releases/tag/v3.14.1
 [3.14.0]: https://github.com/nxp-mcuxpresso/spsdk/releases/tag/v3.14.0
 [3.13.0]: https://github.com/nxp-mcuxpresso/spsdk/releases/tag/v3.13.0
 [3.12.0]: https://github.com/nxp-mcuxpresso/spsdk/releases/tag/v3.12.0

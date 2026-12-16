@@ -121,7 +121,7 @@ class SignatureBlock(HeaderContainer):
     :cvar SUPPORTED_SIGNATURES_CNT: Maximum number of supported signatures
     """
 
-    TAG = AHABTags.SIGNATURE_BLOCK.tag
+    TAG = AHABTags.SIGNATURE_BLOCK
     VERSION = 0x00
     SUPPORTED_SIGNATURES_CNT = 1
 
@@ -893,7 +893,7 @@ class SignatureBlockV2(HeaderContainer):
     :cvar DIFF_ATTRIBUTES_OBJECTS: List of object attributes for comparison operations.
     """
 
-    TAG = AHABTags.SIGNATURE_BLOCK.tag
+    TAG = AHABTags.SIGNATURE_BLOCK
     VERSION = 0x01
 
     SUPPORTED_SIGNATURES_CNT = 2

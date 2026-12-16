@@ -76,7 +76,7 @@ class CmdSet(CmdBase):
         """
         if itm not in SetItmEnum:
             raise SPSDKError("Incorrect engine configuration flag")
-        super().__init__(itm.tag)
+        super().__init__(itm)
         self.hash_algorithm = hash_alg
         self.engine = engine
         self.engine_cfg = engine_cfg
@@ -102,7 +102,7 @@ class CmdSet(CmdBase):
         """
         if value not in SetItmEnum:
             raise SPSDKError("Incorrect item of set command")
-        self._header.param = value.tag
+        self._header.param = value
 
     @property
     def hash_algorithm(self) -> EnumAlgorithm:
@@ -182,7 +182,7 @@ class CmdSet(CmdBase):
         :return: Binary representation of the SET command.
         """
         raw_data = super().export()
-        raw_data += pack("4B", 0x00, self.hash_algorithm.tag, self.engine.tag, self.engine_cfg)
+        raw_data += pack("4B", 0x00, self.hash_algorithm, self.engine, self.engine_cfg)
         return raw_data
 
     @classmethod
@@ -195,7 +195,7 @@ class CmdSet(CmdBase):
         :param data: Binary data to be parsed into SET command.
         :return: Parsed SET command object.
         """
-        header = CmdHeader.parse(data, CmdTag.SET.tag)
+        header = CmdHeader.parse(data, CmdTag.SET)
         _, alg, eng, cfg = unpack_from("4B", data, CmdHeader.SIZE)
         return cls(
             SetItmEnum.from_tag(header.param),

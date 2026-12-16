@@ -405,14 +405,26 @@ class UsbId:
     configuration management.
     """
 
-    def __init__(self, vid: int | None = None, pid: int | None = None) -> None:
+    SUPPORTED_TRANSPORTS = ("hid", "ocp")
+
+    def __init__(
+        self, vid: int | None = None, pid: int | None = None, transport: str | None = None
+    ) -> None:
         """Initialize a USB ID instance.
 
         :param vid: USB Vendor ID (optional).
         :param pid: USB Product ID (optional).
+        :param transport: USB transport kind ('hid' by default, optional).
         """
         self.vid = vid
         self.pid = pid
+        normalized_transport = (transport or "hid").lower()
+        if normalized_transport not in self.SUPPORTED_TRANSPORTS:
+            raise SPSDKValueError(
+                f"Invalid transport value: {normalized_transport}. "
+                f"Supported values are: {', '.join(self.SUPPORTED_TRANSPORTS)}"
+            )
+        self.transport = normalized_transport
 
     def __str__(self) -> str:
         """Return a string representation of the USB ID.
@@ -427,7 +439,12 @@ class UsbId:
         :param obj: Object to compare with.
         :return: True if obj is a UsbId instance with matching vid and pid, False otherwise.
         """
-        return isinstance(obj, self.__class__) and self.vid == obj.vid and self.pid == obj.pid
+        return (
+            isinstance(obj, self.__class__)
+            and self.vid == obj.vid
+            and self.pid == obj.pid
+            and self.transport == obj.transport
+        )
 
     def update(self, usb_config: dict) -> None:
         """Update the USB ID from a configuration dictionary.
@@ -436,6 +453,7 @@ class UsbId:
         """
         self.vid = usb_config.get("vid", self.vid)
         self.pid = usb_config.get("pid", self.pid)
+        self.transport = usb_config.get("transport", self.transport).lower()
 
     @classmethod
     def load(cls, usb_config: dict) -> Self:
@@ -447,7 +465,11 @@ class UsbId:
         :param usb_config: Dictionary containing 'vid' and/or 'pid' keys with USB identifiers.
         :return: New UsbId instance with configured vendor and product IDs.
         """
-        return cls(vid=usb_config.get("vid", None), pid=usb_config.get("pid", None))
+        return cls(
+            vid=usb_config.get("vid", None),
+            pid=usb_config.get("pid", None),
+            transport=usb_config.get("transport", None),
+        )
 
     def is_valid(self) -> bool:
         """Check if the USB ID is valid.
@@ -1082,13 +1104,14 @@ class IspCfg:
         bootloaders = [self.rom, self.flashloader, self.fastboot, self.sdpv]
         return any(bootloader and bootloader.protocol == protocol for bootloader in bootloaders)
 
-    def get_usb_ids(self, protocol: str) -> list[UsbId]:
+    def get_usb_ids(self, protocol: str, transport: str | None = None) -> list[UsbId]:
         """Get USB parameters for interfaces supporting given protocol.
 
         The method searches through ROM, flashloader, fastboot, and SDPV interfaces to find
         USB IDs that support the specified protocol.
 
         :param protocol: Protocol name to search for in interfaces.
+        :param transport: Optional transport filter ('hid', 'ocp').
         :return: List of USB IDs supporting the specified protocol.
         """
         usb_ids: list[UsbId] = []
@@ -1096,7 +1119,13 @@ class IspCfg:
 
         for bootloader in bootloaders:
             if bootloader and bootloader.protocol == protocol and bootloader.usb_ids.all_valid():
-                usb_ids.extend(bootloader.usb_ids)
+                usb_ids.extend(
+                    [
+                        usb_id
+                        for usb_id in bootloader.usb_ids
+                        if transport is None or usb_id.transport == transport
+                    ]
+                )
 
         return usb_ids
 

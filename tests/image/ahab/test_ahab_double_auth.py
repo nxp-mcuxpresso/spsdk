@@ -67,6 +67,8 @@ def _nxp_image(version: int, container_size: int, v2x_tag: int | None) -> bytes:
     [
         ("mimx943", "a0", ImageArrayEntryV2, 2, 0x4000, AHABTags.CONTAINER_HEADER_V1_WITH_V2.tag),
         ("mimx9596", "b0", ImageArrayEntryV2, 2, 0x4000, AHABTags.CONTAINER_HEADER_V1_WITH_V2.tag),
+        ("mimx9596", "b2", ImageArrayEntryV2, 2, 0x4000, AHABTags.CONTAINER_HEADER_V1_WITH_V2.tag),
+        ("mimx9556", "b2", ImageArrayEntryV2, 2, 0x4000, AHABTags.CONTAINER_HEADER_V1_WITH_V2.tag),
         ("mimx9596", "a0", ImageArrayEntry, 0, 0x400, AHABTags.CONTAINER_HEADER.tag),
     ],
 )

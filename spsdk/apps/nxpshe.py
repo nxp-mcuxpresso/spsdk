@@ -135,11 +135,11 @@ def calc_boot_mac(interface: MbootProtocolBase, key: str, data: str, output: str
         click.echo(f"Boot MAC written to {get_printable_path(output)}")
     if interface:
         updater = SHEUpdate(
-            new_key=boot_mac, new_key_id=3, auth_key=key_data, auth_key_id=SHEKeyID.BOOT_MAC_KEY.tag
+            new_key=boot_mac, new_key_id=3, auth_key=key_data, auth_key_id=SHEKeyID.BOOT_MAC_KEY
         )
         updater_blob = updater.get_messages()
         with McuBoot(interface, cmd_exception=True) as mboot:
-            mboot.kp_set_user_key(SHEKeyID.BOOT_MAC.tag, key_data=b"".join(updater_blob))
+            mboot.kp_set_user_key(SHEKeyID.BOOT_MAC, key_data=b"".join(updater_blob))
         click.echo("Boot MAC updated successfully.")
 
 
@@ -164,7 +164,7 @@ def set_boot_mode(interface: MbootProtocolBase, boot_mode: SHEBootMode, data: st
     """Set boot mode from the data and boot mode configuration."""
     input_data = load_binary(data)
     input_data_len = len(input_data) * 8
-    property_value = boot_mode.tag << 30 | input_data_len
+    property_value = boot_mode << 30 | input_data_len
     with McuBoot(interface, cmd_exception=True) as mboot:
         mboot.set_property(PropertyTag.SHE_BOOT_MODE, property_value)
     click.echo("Boot Mode updated successfully.")
@@ -214,10 +214,10 @@ def setup(interface: MbootProtocolBase, max_key_count: str, family: FamilyRevisi
     db = get_db(family)
     click.echo(f"Configuring SHE key storage with max keys: {max_key_count}")
     key_code_enum = SHEMaxKeyCountCode.from_label(max_key_count.upper())
-    key_code_tag = key_code_enum.tag
+    key_code_tag = key_code_enum
     flash_code_tag = 3 - key_code_tag
 
-    property_value = key_code_tag
+    property_value: int = key_code_tag
     if db.get_bool(DatabaseManager.SHE_SCEC, "flash_size_cfg_enabled"):
         property_value = property_value | flash_code_tag << 8
     with McuBoot(interface, cmd_exception=True) as mboot:

@@ -89,9 +89,9 @@ class KeyGroupCfgEntry:
         """
         return pack(
             LITTLE_ENDIAN + UINT8 + UINT8 + UINT8 + UINT8 + UINT16 + UINT8 + UINT8,
-            self.mu_mask.tag,
-            self.group_owner.tag,
-            self.key_type.tag,
+            self.mu_mask,
+            self.group_owner,
+            self.key_type,
             self.num_of_key_slots,
             self.max_key_bit_len.value,
             0,  # reserved[0]
@@ -196,9 +196,9 @@ class KeyGroupCfgEntry:
         :return: Formatted string representation
         """
         ret = "Key Group Configuration:\n"
-        ret += f"MU Mask: {self.mu_mask.label} (0x{self.mu_mask.tag:02X})\n"
-        ret += f"Group Owner: {self.group_owner.label} (0x{self.group_owner.tag:02X})\n"
-        ret += f"Key Type: {self.key_type.label} (0x{self.key_type.tag:02X})\n"
+        ret += f"MU Mask: {self.mu_mask.label} (0x{self.mu_mask:02X})\n"
+        ret += f"Group Owner: {self.group_owner.label} (0x{self.group_owner:02X})\n"
+        ret += f"Key Type: {self.key_type.label} (0x{self.key_type:02X})\n"
         ret += f"Number of Key Slots: {self.num_of_key_slots}\n"
         ret += f"Max Key Bit Length: {self.max_key_bit_len}\n"
         return ret

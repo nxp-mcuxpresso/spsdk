@@ -385,8 +385,8 @@ class DevHsmSB31(DevHsm):
         # 6.4: Compose manifest that will be signed
         self.info_print(" 6.4: Preparing SB3 manifest to sign.")
         manifest_to_sign = b""
-        if self.database.get_int(self.F_DEVHSM, "flag") == EnumDevHSMType.EXTERNAL.tag:
-            sb3_header.flags = EnumDevHSMType.EXTERNAL.tag
+        if self.database.get_int(self.F_DEVHSM, "flag") == EnumDevHSMType.EXTERNAL:
+            sb3_header.flags = EnumDevHSMType.EXTERNAL
         manifest_to_sign += sb3_header.export()
         manifest_to_sign += sb3_data.final_hash
         manifest_to_sign += cb_header.export()
@@ -568,7 +568,7 @@ class DevHsmSB31(DevHsm):
         :return: Tuple with private and public key as bytes.
         """
         hsm_gen_key_res = self.mboot.tp_hsm_gen_key(
-            key_type.tag,
+            key_type,
             0,
             self.devbuff_base,
             self.DEVBUFF_SIZE,
@@ -640,7 +640,7 @@ class DevHsmSB31(DevHsm):
             + len(key)
         )
         hsm_store_key_res = self.mboot.tp_hsm_store_key(
-            key_type.tag,
+            key_type,
             key_properties,
             self.devbuff_base,
             len(key),

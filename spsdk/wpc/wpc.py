@@ -373,7 +373,7 @@ class BaseWPCClass(FeatureBaseClassComm, ABC):
         :param data_path: Path to directory containing configuration data files.
         :raises SPSDKNotImplementedError: Method not implemented in base class.
         """
-        raise SPSDKNotImplementedError()
+        raise SPSDKNotImplementedError()  # pylint: disable=raising-non-exception
 
     @classmethod
     def get_providers(cls) -> dict[str, type[Self]]:
@@ -458,10 +458,9 @@ class WPCTarget(BaseWPCClass):
         """Sign data by the target.
 
         :param data: Data to be signed.
-        :raises NotImplementedError: Method must be implemented by subclass.
-        :return: Signed data.
+        :raises SPSDKNotImplementedError: Method must be implemented by subclass.
         """
-        raise NotImplementedError()
+        raise SPSDKNotImplementedError()  # pylint: disable=raising-non-exception
 
     def get_wpc_id(self) -> bytes:
         """Get the WPC ID from the target.
@@ -471,7 +470,7 @@ class WPCTarget(BaseWPCClass):
         public key and signature. For RSID type, returns the raw ID data.
 
         :raises SPSDKWPCError: When WPC ID contains all zeros.
-        :raises NotImplementedError: When WPC ID type is not supported.
+        :raises SPSDKNotImplementedError: When WPC ID type is not supported.
         :return: WPC ID as PEM-encoded CSR bytes for COMPUTED_CSR type or raw bytes for RSID type.
         """
         logger.info("Getting WPC ID")
@@ -526,7 +525,7 @@ class WPCTarget(BaseWPCClass):
         if self.wpc_id_type == WPCIdType.RSID:
             return wpc_id_data
 
-        raise NotImplementedError()
+        raise SPSDKNotImplementedError()  # pylint: disable=raising-non-exception
 
 
 class WPC(FeatureBaseClassComm):
@@ -549,7 +548,7 @@ class WPC(FeatureBaseClassComm):
     def SERVICES(cls) -> dict[str, type[WPCCertificateService]]:
         """Get available WPC certificate service providers."""
         if cls._SERVICES is None:
-            cls._SERVICES = WPCCertificateService.get_providers()
+            cls._SERVICES = WPCCertificateService.get_providers()  # pylint: disable=no-member
         return cls._SERVICES
 
     @classmethod
@@ -706,7 +705,7 @@ class WPC(FeatureBaseClassComm):
         :param data_path: Path to directory containing configuration data files.
         :raises SPSDKNotImplementedError: Method not implemented in base class.
         """
-        raise SPSDKNotImplementedError()
+        raise SPSDKNotImplementedError()  # pylint: disable=raising-non-exception
 
     @classmethod
     def load_from_config(cls, config: Config) -> Self:

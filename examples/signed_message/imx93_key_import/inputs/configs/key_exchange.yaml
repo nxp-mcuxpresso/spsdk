@@ -19,7 +19,7 @@ revision: latest
 output: ../../workspace/signed_msg_key_exchange_hkdf.bin
 
 # ======================================================================================================================
-#                                            == Settings of Signed Message ==
+#                                            == Settings of Signed Message ==                                           
 # ======================================================================================================================
 # -----------------------------------===== Super Root Key (SRK) set [Required] =====------------------------------------
 # Description: Defines which set is used to authenticate the signed message.
@@ -46,7 +46,7 @@ sw_version: 0
 signer: srk0_ecc256.pem
 
 # ======================================================================================================================
-#                                    == Configuration of Signed Message SRK table ==
+#                                    == Configuration of Signed Message SRK table ==                                    
 # ======================================================================================================================
 # -------------------------------------------===== SRK Table [Required] =====-------------------------------------------
 # Description: SRK (Super Root key) table definition.
@@ -59,9 +59,10 @@ srk_table:
   flag_ca: false
   # ---------------------------------===== Super Root Key (SRK) table [Required] =====----------------------------------
   # Description: Table containing the used SRK records. All SRKs must be of the same type. Supported signing algorithms
-  # are: RSA-PSS, ECDSA, Dilithium or SM2. Supported hash algorithms: sha256, sha384, sha512, sha3_256, sha3_384,
-  # sha3_512, sm3. Supported key sizes/curves: prime256v1, sec384r1, sec512r1, rsa2048, rsa4096, dilithium3, sm2.
-  # Certificate may be of Certificate Authority. Dilithium algorithms are supported just in new type of AHAB container
+  # are: RSA-PSS, ECDSA, ML-DSA, Dilithium or SM2. Supported hash algorithms: sha256, sha384, sha512, sha3_256,
+  # sha3_384, sha3_512, shake_128_256, shake_256_512, sm3. Supported key sizes/curves: prime256v1, sec384r1, sec512r1,
+  # rsa2048, rsa3072, rsa4096, dil3, dil5, mldsa65, mldsa87, sm2. Certificate may be of Certificate Authority. PQC
+  # algorithms are supported just in a new type of AHAB container
   srk_array:
     - ../keys/srk0_ecc256.pub
     - ../keys/srk1_ecc256.pub
@@ -69,9 +70,14 @@ srk_table:
     - ../keys/srk3_ecc256.pub
 
 # ======================================================================================================================
-#                                               == Settings of Message ==
+#                                               == Settings of Message ==                                               
 # ======================================================================================================================
 message:
+  # ------------------------------------===== Command context flags [Optional] =====------------------------------------
+  # Description: Used to identify the context of the command:
+  #  0x0: Baseline API
+  #  0x1: SAB API
+  flags: 1
   command:
     # ---------------------------------------===== Key exchange [Required] =====----------------------------------------
     # Description: This message is used to perform a combined key agreement and key derivation operation. The derived
@@ -83,10 +89,14 @@ message:
       # management handle set in the command API
       key_store_id: 0x454C4500
       # ---------------------------------===== Key exchange algorithm [Required] =====----------------------------------
-      # Description:
-      #  HKDF SHA256 0x09020109
-      #  HKDF SHA384 0x0902010A
-      # Possible options: <HKDF SHA256, HKDF SHA384>
+      # Description: ECDH HKDF SHA256 KEY IMPORT    0x09020109
+      # ECDH HKDF SHA384 KEY IMPORT    0x0902010A
+      # ECDH HKDF SHA ANY KEY IMPORT   0x090201FF
+      # ECDH HKDF SHA256               0x89020109
+      # ECDH HKDF SHA384               0x8902010A
+      # ECDH HKDF SHA ANY              0x890201FF
+      # Possible options: <ECDH HKDF SHA256 KEY IMPORT, ECDH HKDF SHA384 KEY IMPORT, ECDH HKDF SHA ANY KEY IMPORT, ECDH
+      # HKDF SHA256, ECDH HKDF SHA384, ECDH HKDF SHA ANY, HKDF SHA256, HKDF SHA384>
       key_exchange_algorithm: HKDF SHA256
       # ---------------------------------------===== Salt Flags [Required] =====----------------------------------------
       # Description: Bit field indicating the requested operations:

@@ -72,7 +72,7 @@ class AhabBlob(HeaderContainer):
     :cvar SUPPORTED_KEY_SIZES: List of supported key sizes in bits.
     """
 
-    TAG = AHABTags.BLOB.tag
+    TAG = AHABTags.BLOB
     VERSION = 0x00
     FLAGS_KEK_KEY = 0x80  # KEK key flag
     FLAGS_DEK = 0x01  # DEK flag
@@ -121,14 +121,47 @@ class AhabBlob(HeaderContainer):
         :param dek_keyblob: Encrypted DEK key blob data, optional
         :param key_identifier: Unique key identifier matching the one used for key blob generation
         """
-        super().__init__(tag=self.TAG, length=56 + size // 8, version=self.VERSION)
+        super().__init__(tag=self.TAG, length=self.fixed_length(), version=self.VERSION)
         self.mode = mode
         self.algorithm = algorithm
-        self._size = size
+        self.size = size
         self.flags = flags
         self.dek = dek
         self.dek_keyblob = dek_keyblob or b""
         self.key_identifier = key_identifier
+
+    @property
+    def dek_keyblob(self) -> bytes:
+        """Return the wrapped DEK keyblob.
+
+        :return: Wrapped DEK keyblob bytes.
+        """
+        return self._dek_keyblob
+
+    @dek_keyblob.setter
+    def dek_keyblob(self, value: bytes) -> None:
+        """Set the wrapped DEK keyblob and synchronize the container length.
+
+        :param value: Wrapped DEK keyblob bytes.
+        """
+        self._dek_keyblob = value
+        self.length = self.fixed_length() + len(value)
+
+    @property
+    def size(self) -> int:
+        """Return the DEK key size in bits.
+
+        :return: DEK key size in bits.
+        """
+        return self._size
+
+    @size.setter
+    def size(self, value: int) -> None:
+        """Set the DEK key size in bits.
+
+        :param value: DEK key size in bits.
+        """
+        self._size = value
 
     def __eq__(self, other: object) -> bool:
         """Check equality of two AhabBlob objects.
@@ -144,7 +177,7 @@ class AhabBlob(HeaderContainer):
             super().__eq__(other)
             and self.mode == other.mode
             and self.algorithm == other.algorithm
-            and self._size == other._size
+            and self.size == other.size
             and self.flags == other.flags
             and self.dek_keyblob == other.dek_keyblob
             and self.key_identifier == other.key_identifier
@@ -169,7 +202,7 @@ class AhabBlob(HeaderContainer):
             "AHAB Blob:\n"
             f"  Mode:               {self.mode}\n"
             f"  Algorithm:          {self.algorithm.label}\n"
-            f"  Key Size:           {self._size}\n"
+            f"  Key Size:           {self.size}\n"
             f"  Flags:              {self.flags}\n"
             f"  Key identifier:     {hex(self.key_identifier)}\n"
             f"  DEK keyblob:        {self.dek_keyblob.hex() if self.dek_keyblob else 'N/A'}"
@@ -209,7 +242,6 @@ class AhabBlob(HeaderContainer):
 
         :return: Total length of the AHAB blob in bytes.
         """
-        # return super()._total_length() + len(self.dek_keyblob)
         return self.length
 
     def export_header(self) -> bytes:
@@ -225,8 +257,8 @@ class AhabBlob(HeaderContainer):
             self.length,
             self.tag,
             self.flags,
-            self._size // 8,
-            self.algorithm.tag,
+            self.size // 8,
+            self.algorithm,
             self.mode,
         )
 
@@ -251,11 +283,11 @@ class AhabBlob(HeaderContainer):
         ret = Verifier("Blob", description="")
         ret.add_child(self.verify_parsed_header())
         ret.add_child(self.verify_header())
-        ret.add_record_enum("Key size", self._size, self.BlobKeySizes)
+        ret.add_record_enum("Key size", self.size, self.BlobKeySizes)
         ret.add_record_bit_range("Mode", self.mode, 8)
         ret.add_record_enum("Algorithm", self.algorithm, KeyBlobEncryptionAlgorithm)
         if self.dek:
-            if len(self.dek) != self._size // 8:
+            if len(self.dek) != self.size // 8:
                 ret.add_record("DEK key", VerifierResult.ERROR, "Invalid key size")
             else:
                 ret.add_record("DEK key", VerifierResult.SUCCEEDED)
@@ -263,7 +295,7 @@ class AhabBlob(HeaderContainer):
             ret.add_record("DEK key", VerifierResult.WARNING, "Not provided")
 
         if self.dek_keyblob:
-            if len(self.dek_keyblob) != self.compute_keyblob_size(self._size):
+            if len(self.dek_keyblob) != self.compute_keyblob_size(self.size):
                 ret.add_record("Wrapped key", VerifierResult.ERROR, "Invalid key size")
             else:
                 ret.add_record("Wrapped key", VerifierResult.SUCCEEDED)
@@ -303,7 +335,6 @@ class AhabBlob(HeaderContainer):
             mode=mode,
             algorithm=KeyBlobEncryptionAlgorithm.from_tag(algorithm),
         )
-        blob.length = container_length
         blob._parsed_header = HeaderContainerData.parse(binary=data)
         return blob
 
@@ -321,7 +352,7 @@ class AhabBlob(HeaderContainer):
         assert isinstance(self.dek_keyblob, bytes)
         filename = f"container{index}_dek_keyblob.bin"
         write_file(self.export(), os.path.join(data_path, filename), "wb")
-        ret_cfg["dek_key_size"] = self._size
+        ret_cfg["dek_key_size"] = self.size
         ret_cfg["dek_key"] = "N/A"
         ret_cfg["dek_keyblob"] = filename
         ret_cfg["key_identifier"] = self.key_identifier
@@ -351,7 +382,7 @@ class AhabBlob(HeaderContainer):
             return cls(
                 size=dek_size,
                 flags=AhabBlob.FLAGS_DEK,
-                dek_keyblob=bytes(48 + dek_size // 8),
+                dek_keyblob=bytes(cls.compute_keyblob_size(dek_size)),
                 dek=dek,
                 key_identifier=key_identifier,
                 mode=0,
@@ -420,7 +451,7 @@ class AhabBlob(HeaderContainer):
 
         :return: String with encryption algorithm name and key size in format "ALGORITHM-KEY_SIZE".
         """
-        return f"{self.algorithm.label}-{self._size}"
+        return f"{self.algorithm.label}-{self.size}"
 
 
 class AhabBlobOffline(FeatureBaseClass, AhabBlob):
@@ -521,7 +552,7 @@ class AhabBlobOffline(FeatureBaseClass, AhabBlob):
         common_derivation_data += self.product_string_bytes
         common_derivation_data += self.srkh0
         common_derivation_data += self.srkh1
-        common_derivation_data += self.lifecycle_state.tag.to_bytes(length=4, byteorder="little")
+        common_derivation_data += self.lifecycle_state.to_bytes(length=4, byteorder="little")
         common_derivation_data += bytes(12)  # 12 zero bytes
         common_derivation_data += (0x100).to_bytes(length=4, byteorder="big")  # Length field
 
@@ -585,12 +616,12 @@ class AhabBlobOffline(FeatureBaseClass, AhabBlob):
         :return: 13-byte nonce with integrity protection
         """
         # Build nonce components from header values
-        lc = self.lifecycle_state.tag.to_bytes(1, "big")
+        lc = self.lifecycle_state.to_bytes(1, "big")
         mode = self.mode.to_bytes(1, "big")
         flags = self.flags.to_bytes(1, "big")
-        debug = self.debug_enable.tag.to_bytes(1, "big")
-        size = (self._size // 8).to_bytes(1, "big")
-        algorithm = self.algorithm.tag.to_bytes(1, "big")
+        debug = self.debug_enable.to_bytes(1, "big")
+        size = (self.size // 8).to_bytes(1, "big")
+        algorithm = self.algorithm.to_bytes(1, "big")
         reserved = b"\x00"
         key_id = self.key_identifier.to_bytes(4, "little")
 
@@ -610,9 +641,9 @@ class AhabBlobOffline(FeatureBaseClass, AhabBlob):
     def generate_dek(self) -> bytes:
         """Generate a random DEK of the specified size.
 
-        :return: DEK of size specified in self._size
+        :return: DEK of size specified in self.size
         """
-        dek = random_bytes(self._size // 8)
+        dek = random_bytes(self.size // 8)
         self.dek = dek
         return dek
 
@@ -637,7 +668,7 @@ class AhabBlobOffline(FeatureBaseClass, AhabBlob):
         logger.debug(f"Using lifecycle state: {self.lifecycle_state.label}")
         logger.debug(f"Debug enable: {self.debug_enable.label}")
         logger.debug(f"Key identifier: 0x{self.key_identifier:08x}")
-        logger.debug(f"DEK size: {self._size} bits")
+        logger.debug(f"DEK size: {self.size} bits")
 
         # Step 1: Derive master key
         logger.debug("Step 1: Deriving master key using CKDF")
@@ -681,6 +712,7 @@ class AhabBlobOffline(FeatureBaseClass, AhabBlob):
         logger.debug("Step 6: Encrypting blob key with KEK using AES-ECB")
         enc_blob_key = aes_ecb_encrypt(kek, self.blob_key)
         logger.debug(f"Encrypted blob key: {len(enc_blob_key)} bytes")
+        self.dek_keyblob = enc_blob_key + enc_dek  # dek_keyblob sets length inside
 
         # Step 7: Create header and combine
         logger.debug("Step 7: Creating header and combining components")
@@ -688,11 +720,7 @@ class AhabBlobOffline(FeatureBaseClass, AhabBlob):
         logger.debug(f"Header created: {header.hex()}")
 
         # Combine all components
-        keyblob_with_header = header + enc_blob_key + enc_dek
-
-        # Store the keyblob data (without header for AHAB blob compatibility)
-        self.dek_keyblob = enc_blob_key + enc_dek
-        self.length = len(keyblob_with_header)
+        keyblob_with_header = header + self.dek_keyblob
 
         logger.debug("Keyblob generation completed successfully")
         return keyblob_with_header
@@ -866,7 +894,6 @@ class AhabBlobOffline(FeatureBaseClass, AhabBlob):
             mode=mode,
             algorithm=KeyBlobEncryptionAlgorithm.from_tag(algorithm),
         )
-        blob_generator.length = container_length
         blob_generator._parsed_header = HeaderContainerData.parse(binary=data)
 
         return blob_generator

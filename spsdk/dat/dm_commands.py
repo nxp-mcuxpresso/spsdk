@@ -164,7 +164,7 @@ class DebugMailboxCommand:
                 "Provided parameters length is not equal to command parameters length!"
             )
 
-        req = self.CMD.tag | (self.paramlen << 16)
+        req = self.CMD | (self.paramlen << 16)
         logger.debug(f"<- spin_write: {format_value(req, 32)}")
         self.dm.spin_write(self.dm.registers["REQUEST"]["address"], req)
 
@@ -200,8 +200,8 @@ class DebugMailboxCommand:
 
         # Solve non standard statuses before checking error indication
         if (
-            self.CMD.tag in self.dm.non_standard_statuses
-            and ret in self.dm.non_standard_statuses[self.CMD.tag]
+            self.CMD in self.dm.non_standard_statuses
+            and ret in self.dm.non_standard_statuses[self.CMD]
         ):
             return [ret]
 
@@ -443,7 +443,7 @@ class SetBrickedMode(DebugMailboxCommand):
         :param params: Not used for this command.
         :return: Empty list indicating successful command execution.
         """
-        req = self.CMD.tag | (self.paramlen << 16)
+        req = self.CMD | (self.paramlen << 16)
         logger.debug(f"<- spin_write: {format_value(req, 32)}")
         self.dm.spin_write(self.dm.registers["REQUEST"]["address"], req)
         time.sleep(self.delay)

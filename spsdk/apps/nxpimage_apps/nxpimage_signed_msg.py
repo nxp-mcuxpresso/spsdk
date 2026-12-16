@@ -211,7 +211,7 @@ def signed_msg_verify(family: FamilyRevision, binary: str, dek: str, problems: b
     ):
         signed_msg_image.signed_msg_container.signature_block.blob.dek = (
             load_hex_string(
-                dek, signed_msg_image.signed_msg_container.signature_block.blob._size // 8
+                dek, signed_msg_image.signed_msg_container.signature_block.blob.size // 8
             )
             if dek
             else None

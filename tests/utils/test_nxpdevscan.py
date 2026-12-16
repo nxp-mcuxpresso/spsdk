@@ -76,7 +76,10 @@ def test_usb_device_search() -> None:
         devicedescription.USBDeviceDescription(0x15A2, 0, "", "", "", "", ""),
     ]
 
-    with patch("libusbsio.LIBUSBSIO.HIDAPI_Enumerate", MagicMock(return_value=test_vector)):
+    with (
+        patch("libusbsio.LIBUSBSIO.HIDAPI_Enumerate", MagicMock(return_value=test_vector)),
+        patch("spsdk.utils.nxpdevscan._search_nxp_ocp_usb_devices", MagicMock(return_value=[])),
+    ):
         devices = nds.search_nxp_usb_devices()
 
         assert len(devices) == len(result)
@@ -151,13 +154,55 @@ def test_usb_device_search_extended() -> None:
         devicedescription.USBDeviceDescription(0x0002, 0, "", "", "", "", ""),
         devicedescription.USBDeviceDescription(0x15A2, 0, "", "", "", "", ""),
     ]
-    with patch("libusbsio.LIBUSBSIO.HIDAPI_Enumerate", MagicMock(return_value=test_vector)):
+    with (
+        patch("libusbsio.LIBUSBSIO.HIDAPI_Enumerate", MagicMock(return_value=test_vector)),
+        patch("spsdk.utils.nxpdevscan._search_nxp_ocp_usb_devices", MagicMock(return_value=[])),
+    ):
         devices = nds.search_nxp_usb_devices([0x2])
 
         assert len(devices) == len(result)
 
         for dev, res in zip(devices, result):
             assert str(dev) == str(res)
+
+
+def test_usb_device_search_ocp() -> None:
+    """Test USB search includes OCP-marked devices from pyusb enumeration."""
+
+    class MockInterface:
+        """Minimal pyusb-like interface descriptor."""
+
+        bInterfaceClass = 0xEF
+        bInterfaceSubClass = 0x08
+        bInterfaceProtocol = 0x01
+
+    class MockConfig(list):
+        """Minimal pyusb-like configuration container."""
+
+    class MockUsbDevice:
+        """Minimal pyusb-like device object for testing."""
+
+        idVendor = 0x1FC9
+        idProduct = 0x1234
+        bus = 1
+        address = 7
+        product = "ocp-device"
+        manufacturer = "nxp"
+        serial_number = "ocp-serial"
+
+        def __iter__(self) -> Any:
+            return iter([MockConfig([MockInterface()])])
+
+    with (
+        patch("libusbsio.LIBUSBSIO.HIDAPI_Enumerate", MagicMock(return_value=[])),
+        patch("spsdk.utils.nxpdevscan.usb.core.find", MagicMock(return_value=[MockUsbDevice()])),
+    ):
+        devices = nds.search_nxp_usb_devices()
+
+    assert len(devices) == 1
+    assert devices[0].transport == "ocp"
+    assert devices[0].vid == 0x1FC9
+    assert devices[0].pid == 0x1234
 
 
 # following mock functions are only for `test_uart_device_search usage`

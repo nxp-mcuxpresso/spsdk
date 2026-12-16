@@ -958,11 +958,7 @@ class AvailablePeripheralsValue(PropertyValueBase):
         :return: Comma-separated string of peripheral tag labels that are set in the property value.
         """
         return ", ".join(
-            [
-                peripheral_tag.label
-                for peripheral_tag in PeripheryTag
-                if peripheral_tag.tag & self.value
-            ]
+            [peripheral_tag.label for peripheral_tag in PeripheryTag if peripheral_tag & self.value]
         )
 
 
@@ -987,9 +983,7 @@ class AvailableCommandsValue(PropertyValueBase):
         :return: List of integer command tags for available commands.
         """
         return [
-            cmd_tag.tag
-            for cmd_tag in CommandTag
-            if cmd_tag.tag > 0 and (1 << cmd_tag.tag - 1) & self.value
+            cmd_tag for cmd_tag in CommandTag if cmd_tag > 0 and (1 << cmd_tag - 1) & self.value
         ]
 
     def __init__(self, prop: PropertyTag, raw_values: list[int]) -> None:
@@ -1023,7 +1017,7 @@ class AvailableCommandsValue(PropertyValueBase):
         return [
             cmd_tag.label  # type: ignore
             for cmd_tag in CommandTag
-            if cmd_tag.tag > 0 and (1 << cmd_tag.tag - 1) & self.value
+            if cmd_tag > 0 and (1 << cmd_tag - 1) & self.value
         ]
 
 
@@ -1119,15 +1113,13 @@ class ExternalMemoryAttributesValue(PropertyValueBase):
         """
         super().__init__(prop)
         self.mem_id = mem_id
-        self.start_address = (
-            raw_values[1] if raw_values[0] & ExtMemPropTags.START_ADDRESS.tag else None
-        )
+        self.start_address = raw_values[1] if raw_values[0] & ExtMemPropTags.START_ADDRESS else None
         self.total_size = (
-            raw_values[2] * 1024 if raw_values[0] & ExtMemPropTags.SIZE_IN_KBYTES.tag else None
+            raw_values[2] * 1024 if raw_values[0] & ExtMemPropTags.SIZE_IN_KBYTES else None
         )
-        self.page_size = raw_values[3] if raw_values[0] & ExtMemPropTags.PAGE_SIZE.tag else None
-        self.sector_size = raw_values[4] if raw_values[0] & ExtMemPropTags.SECTOR_SIZE.tag else None
-        self.block_size = raw_values[5] if raw_values[0] & ExtMemPropTags.BLOCK_SIZE.tag else None
+        self.page_size = raw_values[3] if raw_values[0] & ExtMemPropTags.PAGE_SIZE else None
+        self.sector_size = raw_values[4] if raw_values[0] & ExtMemPropTags.SECTOR_SIZE else None
+        self.block_size = raw_values[5] if raw_values[0] & ExtMemPropTags.BLOCK_SIZE else None
         self.value = raw_values[0]
 
     def to_str(self) -> str:

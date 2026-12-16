@@ -55,7 +55,7 @@ class CmdInitialize(CmdBase):
         """
         if engine not in EngineEnum:
             raise SPSDKError("Incorrect value of engine")
-        super().__init__(engine.tag)
+        super().__init__(engine)
         self._data = data if data else []
 
     @property
@@ -78,7 +78,7 @@ class CmdInitialize(CmdBase):
         """
         if value not in EngineEnum:
             raise SPSDKError("Incorrect value of engine")
-        self._header.param = value.tag
+        self._header.param = value
 
     def __repr__(self) -> str:
         """Return string representation of the Initialize command.
@@ -206,7 +206,7 @@ class CmdInitialize(CmdBase):
         :raises SPSDKError: If incorrect length of data.
         :return: Parsed Initialize command object.
         """
-        header = CmdHeader.parse(data, CmdTag.INIT.tag)
+        header = CmdHeader.parse(data, CmdTag.INIT)
         obj = cls(EngineEnum.from_tag(header.param))
         index = header.size
         while index < header.length:

@@ -33,7 +33,7 @@ class Signature(BaseClass):
         :param version: Version of the signature format, defaults to 0x40
         :param data: Raw signature data bytes, defaults to None
         """
-        self._header = Header(tag=SegmentTag.SIG.tag, param=version)
+        self._header = Header(tag=SegmentTag.SIG, param=version)
         self._data = bytearray() if data is None else bytearray(data)
 
     @property
@@ -135,5 +135,5 @@ class Signature(BaseClass):
         :raises SPSDKError: Invalid data format or parsing error
         :return: New Signature instance
         """
-        header = Header.parse(data, SegmentTag.SIG.tag)
+        header = Header.parse(data, SegmentTag.SIG)
         return cls(header.param, data[Header.SIZE : header.length])

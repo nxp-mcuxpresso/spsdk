@@ -84,7 +84,7 @@ class CmdCheckData(CmdBase):
             raise SPSDKError("Incorrect number of bytes")
         if ops not in CheckDataOpsEnum:
             raise SPSDKError("Incorrect operation")
-        super().__init__(((int(ops.tag) & 0x3) << 3) | (numbytes & 0x7))
+        super().__init__(((ops & 0x3) << 3) | (numbytes & 0x7))
         self.address = address
         self.mask = mask
         self.count = count
@@ -138,7 +138,7 @@ class CmdCheckData(CmdBase):
         if value not in CheckDataOpsEnum:
             raise SPSDKError("Incorrect operation")
         self._header.param &= ~(0x3 << 3)
-        self._header.param |= int(value.tag) << 3
+        self._header.param |= value << 3
 
     def __repr__(self) -> str:
         """Return string representation of the CheckData command.
@@ -194,7 +194,7 @@ class CmdCheckData(CmdBase):
         :param data: Binary data to be parsed into command object.
         :return: Parsed CheckData command instance.
         """
-        header = CmdHeader.parse(data, CmdTag.CHK_DAT.tag)
+        header = CmdHeader.parse(data, CmdTag.CHK_DAT)
         numbytes = header.param & 0x7
         ops = (header.param >> 3) & 0x3
         address, mask = unpack_from(">LL", data, header.size)

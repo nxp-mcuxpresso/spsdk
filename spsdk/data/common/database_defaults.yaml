@@ -187,6 +187,13 @@ features:
       SHA512: [0x02, "SHA512", "SHA-512 hash algorithm"]
       SM3: [0x03, "SM3", "SM3 hash algorithm"]
 
+    # Hash algorithms supported for the image hash in the Image Array Entry, per container version.
+    # They share the encoding with hash_algorithms (used for SRK records), but the supported sets
+    # differ: container version 1 supports SHA2 (plus SM3 on some devices), container version 2
+    # may also support SHA3 and SHAKE on some devices.
+    image_hash_algorithms_v1: [sha256, sha384, sha512]
+    image_hash_algorithms_v2: [sha256, sha384, sha512]
+
     srk_sets:
       NONE: [0x00, "none", "Image is not signed"]
       NXP: [0x01, "nxp", "Signed by NXP keys"]
@@ -248,6 +255,7 @@ features:
     #   reg_spec: Register specification of FCB
     #   tag_register: Name of register holding the FCB tag (default: tag)
     #   crc_register: Optional name of register holding CRC32-MPEG2 checksum of the rest of FCB
+    #   crc_type: Checksum algorithm of crc_register: crc32-mpeg (default), crc32 or xor32 (XOR of all 32-bit words)
     mem_types: {}
 
   # ======== XMCD section ========

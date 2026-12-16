@@ -171,10 +171,8 @@ def check_memory(
     if memory is None:
         raise SPSDKError("Memory ID is not supported")
 
-    if access.tag > memory.access.tag:
-        raise SPSDKError(
-            f"Access {access.tag} is not allowed. Only allowed is {hex(memory.access.tag)}"
-        )
+    if access > memory.access:
+        raise SPSDKError(f"Access {access} is not allowed. Only allowed is {hex(memory.access)}")
 
     if relative:
         address += memory.base_address
@@ -289,7 +287,7 @@ class DK6Device:
 
         :param memory: DK6Memory object to be added to the device's memory collection.
         """
-        self.memories.update({memory.mem_id.tag: memory})
+        self.memories.update({memory.mem_id: memory})
 
     def get_memory(self, memory_id: MemoryId) -> DK6Memory:
         """Get DK6Memory based on memory_id.
@@ -299,7 +297,7 @@ class DK6Device:
         :return: DK6Memory object corresponding to the specified memory ID
         """
         if self.memories:
-            memory = self.memories.get(memory_id.tag)
+            memory = self.memories.get(memory_id)
             if memory:
                 return memory
         raise SPSDKError(f"Memory with {memory_id} is not fetched")

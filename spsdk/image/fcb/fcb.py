@@ -13,6 +13,9 @@ configuration data required for proper boot sequence initialization.
 """
 
 import logging
+import struct
+from functools import reduce
+from operator import xor
 from typing import Any
 
 from typing_extensions import Self
@@ -42,6 +45,7 @@ class FCB(SegmentBase):
     :cvar TAG: Binary tag identifier for FCB segments.
     :cvar TAG_SWAPPED: Byte-swapped version of the FCB tag.
     :cvar TAG_REGISTER: Default name of the register holding the FCB tag.
+    :cvar CRC_TYPE_XOR32: Checksum type computed as XOR of all 32-bit words.
     """
 
     FEATURE = DatabaseManager.FCB
@@ -49,6 +53,7 @@ class FCB(SegmentBase):
     TAG = b"FCFB"
     TAG_SWAPPED = swap_bytes(TAG)
     TAG_REGISTER = "tag"
+    CRC_TYPE_XOR32 = "xor32"
 
     def __init__(self, family: FamilyRevision, mem_type: MemoryType) -> None:
         """FCB Constructor.
@@ -79,6 +84,9 @@ class FCB(SegmentBase):
             self.db.get_str(self.FEATURE, ["mem_types", self.mem_type.label, "crc_register"], "")
             or None
         )
+        self.crc_type: str = self.db.get_str(
+            self.FEATURE, ["mem_types", self.mem_type.label, "crc_type"], CrcAlg.CRC32_MPEG.label
+        )
 
     @property
     def tag(self) -> bytes:
@@ -103,7 +111,9 @@ class FCB(SegmentBase):
     def calculate_crc(self) -> int:
         """Calculate the FCB checksum.
 
-        The CRC32 MPEG2 variant is calculated over the whole FCB except the checksum field itself.
+        The checksum is calculated over the whole FCB except the checksum field itself, using
+        the CRC algorithm defined in the database (CRC32 MPEG2 by default) or the XOR of all
+        little-endian 32-bit words.
 
         :raises SPSDKError: The FCB of this memory type has no checksum.
         :return: Calculated checksum.
@@ -113,7 +123,9 @@ class FCB(SegmentBase):
         crc_reg = self.registers.find_reg(self.crc_register)
         data = self.registers.export()
         data = data[: crc_reg.offset] + data[crc_reg.offset + crc_reg.width // 8 :]
-        return from_crc_algorithm(CrcAlg.CRC32_MPEG).calculate(data)
+        if self.crc_type == self.CRC_TYPE_XOR32:
+            return reduce(xor, struct.unpack(f"<{len(data) // 4}I", data), 0)
+        return from_crc_algorithm(CrcAlg.from_label(self.crc_type)).calculate(data)
 
     def update_crc(self) -> None:
         """Update the FCB checksum register, if the FCB of used memory type has any."""

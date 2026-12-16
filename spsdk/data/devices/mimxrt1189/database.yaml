@@ -202,6 +202,8 @@ features:
       SHA384: [0x01, "SHA384", "SHA-384 hash algorithm"]
       SHA512: [0x02, "SHA512", "SHA-512 hash algorithm"]
       SM3: [0x03, "SM3", "SM3 hash algorithm"]
+    # Image hash algorithms supported by container version 1
+    image_hash_algorithms_v1: [sha256, sha384, sha512, sm3]
 
     allow_empty_hash: True
 

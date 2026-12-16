@@ -100,7 +100,7 @@ class SecCmdInstallKey(CmdBase):
         :param location: Start address for additional key data installation, typically
             relative to CSF start or absolute for DEK keys.
         """
-        super().__init__(flags.tag)
+        super().__init__(flags)
         self._cert_fmt: CertFormatEnum = cert_fmt
         self.hash_algorithm: EnumAlgorithm = hash_alg
         self.source_index = src_index
@@ -129,7 +129,7 @@ class SecCmdInstallKey(CmdBase):
         """
         if value not in InstallKeyFlagsEnum:
             raise SPSDKError("Incorrect flag")
-        self._header.param = value.tag
+        self._header.param = value
 
     @property
     def certificate_format(self) -> CertFormatEnum:
@@ -372,8 +372,8 @@ class SecCmdInstallKey(CmdBase):
         raw_data = super().export()
         data = pack(
             ">4BL",
-            self.certificate_format.tag,
-            self.hash_algorithm.tag,
+            self.certificate_format,
+            self.hash_algorithm,
             self.source_index,
             self.target_index,
             self.cmd_data_location,
@@ -384,7 +384,7 @@ class SecCmdInstallKey(CmdBase):
     @classmethod
     def parse(cls, data: bytes) -> Self:
         """Parse binary data into InstallKey command object."""
-        header = CmdHeader.parse(data, CmdTag.INS_KEY.tag)
+        header = CmdHeader.parse(data, CmdTag.INS_KEY)
         protocol, algorithm, src_index, tgt_index, location = unpack_from(">4BL", data, header.size)
 
         flags = InstallKeyFlagsEnum.from_tag(header.param)

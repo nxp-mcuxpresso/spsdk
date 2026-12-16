@@ -192,7 +192,6 @@ class CmdHeader(Header):
         :param length: Length of the command binary section in bytes
         :raises SPSDKError: If invalid command tag is provided
         """
-        tag = tag.tag if isinstance(tag, CmdTag) else tag
         if tag not in CmdTag.tags():
             raise SPSDKError("Invalid command tag")
         super().__init__(tag, param, length)

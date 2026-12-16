@@ -171,8 +171,6 @@ def register_ca_puk(
 ) -> None:
     """Get NXP_CUST_DICE_CA_PUK from the device and register it in the verification service."""
     rkth_bytes = bytes.fromhex(rkth)
-    if len(rkth_bytes) != 32:
-        raise SPSDKAppError(f"RKTH must be 32B long. Got {len(rkth_bytes)}")
     target = get_dice_target(port=port, timeout=timeout, family=family, models_dir=models_dir)
     service = get_verification_service(service_url=service_url, database=database)
 

@@ -1144,9 +1144,9 @@ class Mbi_MixinImageSubType(Mbi_Mixin):
         :param image_subtype: Image subtype as string name, integer value, or None for default.
         """
         if image_subtype is None:
-            image_subtype_int = (
-                Mbi_MixinImageSubType.Mbi_ImageSubTypeKw45xx.MAIN.tag
-                or Mbi_MixinImageSubType.Mbi_ImageSubTypeMcxn9xx.MAIN.tag
+            image_subtype_int: int = (
+                Mbi_MixinImageSubType.Mbi_ImageSubTypeKw45xx.MAIN
+                or Mbi_MixinImageSubType.Mbi_ImageSubTypeMcxn9xx.MAIN
             )
         elif isinstance(image_subtype, str):
             image_subtype_int = (
@@ -1323,11 +1323,11 @@ class Mbi_MixinIvt(Mbi_Mixin):
         :raises SPSDKError: When image subtype is not defined but required.
         :return: Combined image type flags as integer value.
         """
-        flags = int(self.IMAGE_TYPE.tag)
+        flags: int = self.IMAGE_TYPE
 
         if hasattr(self, "tz_type"):
-            assert self.tz_type
-            flags |= self.tz_type.tag << self.IVT_IMAGE_FLAGS_TZ_TYPE_SHIFT
+            assert self.tz_type is not None
+            flags |= self.tz_type << self.IVT_IMAGE_FLAGS_TZ_TYPE_SHIFT
 
         if hasattr(self, "image_subtype"):
             if self.image_subtype is None:
@@ -2910,10 +2910,10 @@ class Mbi_MixinAhab(Mbi_Mixin):
             self.ahab.sw_version = config.get_int("imageVersion") & 0xFF
 
         data_iae_flags = ImageArrayEntryV2.create_flags(
-            image_type=ImageArrayEntryV2.get_image_types(self.ahab.chip_config, core_id.tag)
-            .from_label("executable")
-            .tag,
-            core_id=core_id.tag,
+            image_type=ImageArrayEntryV2.get_image_types(self.ahab.chip_config, core_id).from_label(
+                "executable"
+            ),
+            core_id=core_id,
             hash_type=hash_type,
         )
         iae_load_address = (
@@ -2935,10 +2935,10 @@ class Mbi_MixinAhab(Mbi_Mixin):
         trust_zone = getattr(self, "trust_zone", None)
         if trust_zone and self.tz_type == TrustZoneType.CUSTOM:
             tz_iae_flags = ImageArrayEntryV2.create_flags(
-                image_type=ImageArrayEntryV2.get_image_types(self.ahab.chip_config, core_id.tag)
-                .from_label("tz_data")
-                .tag,
-                core_id=core_id.tag,
+                image_type=ImageArrayEntryV2.get_image_types(
+                    self.ahab.chip_config, core_id
+                ).from_label("tz_data"),
+                core_id=core_id,
                 hash_type=hash_type,
             )
             tz_image = ImageArrayEntryV2(
@@ -2961,10 +2961,10 @@ class Mbi_MixinAhab(Mbi_Mixin):
                 )
             )
             core1_iae_flags = ImageArrayEntryV2.create_flags(
-                image_type=ImageArrayEntryV2.get_image_types(self.ahab.chip_config, core1_id.tag)
-                .from_label("executable")
-                .tag,
-                core_id=core1_id.tag,
+                image_type=ImageArrayEntryV2.get_image_types(
+                    self.ahab.chip_config, core1_id
+                ).from_label("executable"),
+                core_id=core1_id,
                 hash_type=hash_type,
             )
             core1_image = ImageArrayEntryV2(
@@ -2980,10 +2980,10 @@ class Mbi_MixinAhab(Mbi_Mixin):
 
         if self.app_crc:
             crc_iae_flags = ImageArrayEntryV2.create_flags(
-                image_type=ImageArrayEntryV2.get_image_types(self.ahab.chip_config, core_id.tag)
-                .from_label("crc_check")
-                .tag,
-                core_id=core_id.tag,
+                image_type=ImageArrayEntryV2.get_image_types(
+                    self.ahab.chip_config, core_id
+                ).from_label("crc_check"),
+                core_id=core_id,
                 hash_type=hash_type,
             )
             crc_image = ImageArrayEntryV2(
@@ -3056,10 +3056,8 @@ class Mbi_MixinAhab(Mbi_Mixin):
             self.app_crc = bool(
                 self.ahab.image_array[-1].flags_image_type
                 == ImageArrayEntryV2.get_image_types(
-                    self.ahab.chip_config, self.ahab.image_array[-1].flags_core_id.tag
-                )
-                .from_label("crc_check")
-                .tag,
+                    self.ahab.chip_config, self.ahab.image_array[-1].flags_core_id
+                ).from_label("crc_check"),
             )
 
         if hasattr(self, "core1_app"):
@@ -3068,17 +3066,13 @@ class Mbi_MixinAhab(Mbi_Mixin):
             self.core1_app = None
             if len(self.ahab.image_array) > 1:
                 candidate = self.ahab.image_array[1]
-                boot_core_id = self.ahab.image_array[0].flags_core_id.tag
-                executable_tag = (
-                    ImageArrayEntryV2.get_image_types(
-                        self.ahab.chip_config, candidate.flags_core_id.tag
-                    )
-                    .from_label("executable")
-                    .tag
-                )
+                boot_core_id = self.ahab.image_array[0].flags_core_id
+                executable_tag = ImageArrayEntryV2.get_image_types(
+                    self.ahab.chip_config, candidate.flags_core_id
+                ).from_label("executable")
                 if (
                     candidate.flags_image_type == executable_tag
-                    and candidate.flags_core_id.tag != boot_core_id
+                    and candidate.flags_core_id != boot_core_id
                 ):
                     self.core1_app = candidate.image
 

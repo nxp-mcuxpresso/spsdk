@@ -198,7 +198,8 @@ class ProveGenuinity:
         :param interface: McuBoot interface for communication with the target device
         :param challenge: Optional 16-byte challenge for response generation, random if None
         :param mode: Mode of genuinity proof operation (ECDSA or Hybrid)
-        :raises SPSDKError: Invalid challenge length, communication failure, or operation error
+        :raises SPSDKError: Invalid challenge length, communication failure, operation error or
+            response larger than the response buffer
         :return: Response bytes containing the genuinity proof data
         """
         database = get_db(family)
@@ -222,6 +223,11 @@ class ProveGenuinity:
             if tp_response_length is None:
                 raise SPSDKError(
                     f"Executing Prove Genuinity failed. Error code: {mboot.status_string}"
+                )
+            if tp_response_length > buffer_size:
+                raise SPSDKError(
+                    f"Prove Genuinity response ({tp_response_length:#x} bytes) doesn't fit into "
+                    f"the response buffer ({buffer_size:#x} bytes) of {family.name}"
                 )
 
             ret = mboot.read_memory(buffer_address, tp_response_length)
@@ -502,8 +508,8 @@ class ProveGenuinity:
             if isinstance(dev_key, (PublicKeyDilithium, PublicKeyMLDSA)):
                 dev_keys[i] = PublicKeyMLDSA.parse(dev_key.export(SPSDKEncoding.NXP))
 
-        print(f"{ca_prk_key = }")
-        print(f"{dev_keys = }")
+        logger.debug(f"CA private key: {ca_prk_key!r}")
+        logger.debug(f"Device public keys: {dev_keys}")
 
         for dev_key in dev_keys:
             if isinstance(dev_key, PublicKeyMLDSA) and not isinstance(ca_prk_key, PrivateKeyMLDSA):
@@ -557,7 +563,7 @@ class ProveGenuinity:
             cert_data = cert.encode()
             return cert_data
 
-        raise SPSDKError(f"Could not found a type match between {dev_keys} and {ca_prk_key}")
+        raise SPSDKError(f"Could not find a type match between {dev_keys} and {ca_prk_key!r}")
 
 
 def get_x509_name(

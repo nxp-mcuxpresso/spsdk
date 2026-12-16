@@ -15,3 +15,9 @@ info:
       start_int: 0x2000_0000
       size_int: 0x1_8000
       external: false
+
+features:
+  # ======== DAT section ========
+  dat:
+    # Debug mailbox commands only, the debug authentication is not supported
+    sub_features: [debug_mailbox_only]
