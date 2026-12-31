@@ -17,7 +17,7 @@ from datetime import datetime, timezone
 
 import pytest
 
-from spsdk.exceptions import SPSDKError
+from spsdk.exceptions import SPSDKCorruptedException, SPSDKError
 from spsdk.image.hab.commands.cmd_auth_data import CmdAuthData
 from spsdk.image.hab.commands.cmd_check_data import CheckDataOpsEnum, CmdCheckData
 from spsdk.image.hab.commands.cmd_write_data import CmdWriteData, WriteDataOpsEnum
@@ -250,3 +250,22 @@ def test_SegCSF_parse_cmd_data_duplicate_offset(ref_fast_auth_csf: SegCSF) -> No
     obj._cmd_data[auth_cmd.cmd_data_offset] = auth_cmd.cmd_data_reference  # type: ignore[assignment]
     with pytest.raises(SPSDKError, match="Invalid cmd's data"):
         obj._parse_cmd_data(auth_cmd, b"\x00" * (auth_cmd.cmd_data_offset + 16))
+
+
+def test_SegCSF_parse_truncated_command() -> None:
+    """A truncated CSF command raises SPSDKCorruptedException, not struct.error."""
+    payload = (
+        b"\xd4\x008C\xbe\x00\x0c\x00\x03\x17\x00\x00\x00\x00\x008\xca\x00\x0c\x00\x01"
+        b"\xc5\x1d\x00\x00\x00\x08x\xb2\x00\x08!"
+    )
+    with pytest.raises(SPSDKCorruptedException, match="Failed to parse command at position"):
+        SegCSF.parse(payload)
+
+
+def test_SegCSF_parse_truncated_cmd_data(data_dir: str) -> None:
+    """Truncated CSF command data raises SPSDKCorruptedException, not struct.error."""
+    with open(os.path.join(data_dir, "fastauth.csf.bin"), "rb") as csf_bin:
+        # The commands themselves parse, but the referenced SRK table is cut off.
+        payload = csf_bin.read()[:72]
+    with pytest.raises(SPSDKCorruptedException, match="Failed to parse command data at offset"):
+        SegCSF.parse(payload)
