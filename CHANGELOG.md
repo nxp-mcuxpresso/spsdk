@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Breaking changes between major versions are described in the
 [migration guide](https://spsdk.readthedocs.io/en/latest/migration_guide.html).
 
+## Unreleased
+
+### Fixed
+
+- HAB: parsing a truncated CSF segment now raises `SPSDKCorruptedException` instead of leaking `struct.error` from command or command-data parsing
+
 ## [3.15.0] - 2026-12-16
 
 ### Added
