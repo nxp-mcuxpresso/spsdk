@@ -13,6 +13,7 @@ boot process.
 """
 
 import logging
+import struct
 from collections.abc import Iterator
 from datetime import datetime, timezone
 
@@ -370,7 +371,7 @@ class SegCSF(PaddingSegment):
             try:
                 cmd_obj = parse_command(data[index:])
                 obj.append_command(cmd_obj)
-            except ValueError as exc:
+            except (ValueError, struct.error) as exc:
                 raise SPSDKCorruptedException(
                     "Failed to parse command at position: " + hex(index)
                 ) from exc
@@ -378,7 +379,12 @@ class SegCSF(PaddingSegment):
 
         for cmd in obj.commands:
             if cmd.needs_cmd_data_reference:
-                obj._parse_cmd_data(cmd, data)
+                try:
+                    obj._parse_cmd_data(cmd, data)
+                except struct.error as exc:
+                    raise SPSDKCorruptedException(
+                        "Failed to parse command data at offset: " + hex(cmd.cmd_data_offset)
+                    ) from exc
 
         obj.update(True)
         return obj
